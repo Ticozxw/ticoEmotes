@@ -22,7 +22,6 @@ public final class ClientEmotes {
         Emote emote;
         long start;
         long stoppedAt = -1;
-        long lastLoop = -1;
         EmoteSound sound;
     }
 
@@ -90,14 +89,10 @@ public final class ClientEmotes {
                 silence(s);
                 continue;
             }
-            long elapsed = ticks - s.start;
-            long loop = elapsed / Emote.LOOP_TICKS;
-            // Só começa o áudio no início de um ciclo, para todos ficarem no mesmo compasso.
-            if (loop != s.lastLoop && elapsed % Emote.LOOP_TICKS < 3) {
-                silence(s);
+            // O próprio arquivo de áudio inteiro fica em loop enquanto o emote estiver ativo.
+            if (s.sound == null) {
                 s.sound = new EmoteSound(player, s.emote, EmoteConfig.get().volume);
                 client.getSoundManager().play(s.sound);
-                s.lastLoop = loop;
             }
         }
     }

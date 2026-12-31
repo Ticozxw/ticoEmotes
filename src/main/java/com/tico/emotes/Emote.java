@@ -1,22 +1,21 @@
 package com.tico.emotes;
 
 public enum Emote {
-    JAMAL("jamal", "Passinho do Jamal", 0xFFFFC83D),
-    BAILAO("bailao", "Bailão Batendo Coxa", 0xFFFF5C8A),
-    DEFAULT_DANCE("default_dance", "Default Dance", 0xFF4DA6FF),
-    ORANGE_JUSTICE("orange", "Orange Justice", 0xFFFF8A2A);
-
-    /** Duração de um ciclo: 80 ticks = 4 s. Cada áudio deve ter 4 s. */
-    public static final int LOOP_TICKS = 80;
+    JAMAL("jamal", "Passinho do Jamal", 0xFFFFC83D, 80),
+    BAILAO("bailao", "Bailão Batendo Coxa", 0xFFFF5C8A, 487),
+    BANDEIRAO("bandeirao", "Bandeirão", 0xFFE0542F, 100);
 
     public final String id;
     public final String title;
     public final int color;
+    /** Duração de um ciclo da animação, em ticks (20 = 1 s). */
+    public final int loopTicks;
 
-    Emote(String id, String title, int color) {
+    Emote(String id, String title, int color, int loopTicks) {
         this.id = id;
         this.title = title;
         this.color = color;
+        this.loopTicks = loopTicks;
     }
 
     public static Emote byIndex(int i) {

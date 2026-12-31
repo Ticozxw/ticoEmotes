@@ -14,19 +14,21 @@ public final class Pose {
     public float llPitch, llRoll;
     /** Corpo inteiro: deslocamento em blocos e giro em graus. */
     public float x, y, spin;
+    /** Bandeira: se aparece e quanto o mastro inclina (radianos, negativo = para a direita do personagem). */
+    public boolean flag;
+    public float flagTilt;
 
     private static float sin(float v) { return (float) Math.sin(v); }
     private static float pos(float v) { return Math.max(0f, v); }
 
     /** @param ticks tempo desde o início; 10 ticks = 1 batida (120 BPM). */
     public static Pose of(Emote emote, float ticks) {
-        float b = (ticks % Emote.LOOP_TICKS) / 10f;
+        float b = (ticks % emote.loopTicks) / 10f;
         Pose p = new Pose();
         switch (emote) {
             case JAMAL -> jamal(p, b);
-            case BAILAO -> bailao(p, b);
-            case DEFAULT_DANCE -> defaultDance(p, b);
-            case ORANGE_JUSTICE -> orange(p, b);
+            case BAILAO -> bailao(p, (ticks % emote.loopTicks) / 20f);
+            case BANDEIRAO -> bandeirao(p, (ticks % emote.loopTicks) / 20f);
         }
         return p;
     }
@@ -49,91 +51,151 @@ public final class Pose {
         p.y = 0.08f * Math.abs(s);
     }
 
-    // Duas batidas na coxa e depois braços para cima, rodando o quadril.
-    private static void bailao(Pose p, float b) {
-        float s = sin(b * PI);
-        float beat = Math.abs(sin(b * PI));
-        if (b % 4 < 2) {
-            float clap = Math.abs(sin(b * 2 * PI));
-            p.raPitch = -0.25f - 0.5f * clap;
-            p.laPitch = -0.25f - 0.5f * clap;
-            p.raRoll = 0.05f + 0.35f * clap;
-            p.laRoll = -p.raRoll;
-            p.lean = 0.3f;
-        } else {
-            p.raPitch = -2.6f + 0.3f * s;
-            p.laPitch = -2.6f - 0.3f * s;
-            p.raRoll = 0.35f + 0.25f * s;
-            p.laRoll = -0.35f + 0.25f * s;
-        }
-        p.rlPitch = -0.45f * pos(s);
-        p.llPitch = -0.45f * pos(-s);
-        p.rlRoll = 0.1f;
-        p.llRoll = -0.1f;
-        p.bodyRoll = 0.12f * s;
-        p.headRoll = -0.15f * s;
-        p.x = 0.15f * sin(b * PI / 2);
-        p.y = 0.06f * beat;
+    // Coreografia copiada de um vídeo, um quadro-chave a cada 0,25 s.
+    // tempo, braço dir. (pitch, abre), braço esq. (pitch, abre), perna dir. (pitch, abre),
+    // perna esq. (pitch, abre), inclina, torce, tomba, altura, giro
+    private static final float[][] BAILAO = {
+        {0.0f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.07f, 0.0f, 0.0f},
+        {0.25f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.07f, -0.02f, 0.0f},
+        {0.5f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, -0.07f, 0.0f, 0.0f},
+        {0.75f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, -0.07f, -0.02f, 0.0f},
+        {1.0f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.07f, 0.0f, 0.0f},
+        {1.25f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.07f, -0.02f, 0.0f},
+        {1.5f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, -0.07f, 0.0f, 0.0f},
+        {1.75f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, -0.07f, -0.02f, 0.0f},
+        {2.0f, -0.1f, 0.15f, -1.2f, -0.8f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {2.25f, -0.25f, 0.3f, -1.7f, -0.3f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {2.5f, -0.25f, 0.3f, -1.5f, 0.6f, 0.0f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, -0.03f, 0.0f},
+        {2.75f, -1.5f, 0.2f, -1.5f, 0.2f, 0.0f, 0.35f, 0.0f, 0.35f, 0.0f, 0.0f, 0.0f, -0.04f, 0.0f},
+        {3.0f, -1.7f, 0.4f, -1.7f, 0.4f, 0.0f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, 0.1f, -0.03f, 0.0f},
+        {3.25f, -0.7f, 0.9f, -0.7f, 0.9f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.0f, -0.07f, 0.0f},
+        {3.5f, -0.25f, 0.3f, -2.7f, -0.5f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, -0.15f, -0.01f, 0.0f},
+        {3.75f, -0.25f, 0.3f, -2.9f, 0.45f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.15f, -0.07f, 0.0f},
+        {4.0f, -0.25f, 0.3f, -2.9f, 0.2f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.0f, -0.07f, 0.0f},
+        {4.25f, -0.25f, 0.3f, -2.7f, -0.5f, 0.0f, 0.15f, 0.0f, 0.15f, 0.0f, 0.0f, -0.12f, -0.01f, 0.0f},
+        {4.5f, -0.25f, 0.3f, -2.2f, -0.45f, 0.0f, 0.4f, 0.0f, 0.4f, 0.0f, 0.0f, 0.12f, -0.06f, 0.0f},
+        {4.75f, -0.25f, 0.3f, -2.2f, -0.45f, 0.0f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, -0.03f, 0.0f},
+        {5.0f, -0.25f, 0.3f, -1.8f, -0.5f, 0.0f, 0.15f, 0.0f, 0.15f, 0.0f, 0.0f, 0.0f, -0.01f, 0.0f},
+        {5.25f, -0.25f, 0.3f, -1.5f, 0.5f, 0.0f, 0.4f, 0.0f, 0.4f, 0.0f, 0.0f, 0.1f, -0.06f, 0.0f},
+        {5.5f, -0.25f, 0.3f, -1.3f, 0.2f, 0.0f, 0.35f, 0.0f, 0.35f, 0.0f, 0.0f, 0.0f, -0.04f, 0.0f},
+        {5.75f, -0.9f, -0.5f, -0.9f, -0.5f, 0.0f, 0.2f, 0.0f, 0.2f, 0.15f, 0.0f, 0.0f, -0.01f, 0.0f},
+        {6.0f, -0.7f, 0.9f, -0.7f, 0.9f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.0f, -0.07f, 0.0f},
+        {6.25f, -0.25f, 0.3f, -2.5f, 0.1f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, -0.01f, 0.0f},
+        {6.5f, -0.25f, 0.3f, -2.7f, 0.6f, 0.0f, 0.4f, 0.0f, 0.4f, 0.0f, 0.0f, 0.15f, -0.06f, 0.0f},
+        {6.75f, -0.25f, 0.3f, -2.3f, 1.0f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.2f, -0.07f, 0.0f},
+        {7.0f, -0.25f, 0.3f, -2.7f, -0.5f, 0.0f, 0.15f, 0.0f, 0.15f, 0.0f, 0.0f, -0.12f, -0.01f, 0.0f},
+        {7.25f, -0.25f, 0.3f, -2.5f, 0.1f, 0.0f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, -0.03f, 0.0f},
+        {7.5f, -0.25f, 0.3f, -1.3f, -0.6f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, -0.01f, 0.0f},
+        {7.75f, -0.5f, 0.9f, -0.5f, 0.9f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.0f, -0.07f, 0.0f},
+        {8.0f, -1.9f, 0.4f, -1.9f, 0.4f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, -0.1f, -0.01f, 0.0f},
+        {8.25f, -2.3f, 0.4f, -2.6f, 0.4f, 0.0f, 0.25f, 0.0f, 0.25f, 0.0f, 0.0f, 0.0f, -0.02f, 0.0f},
+        {8.5f, -0.25f, 0.3f, -2.8f, 0.2f, 0.0f, 0.35f, 0.0f, 0.35f, 0.0f, 0.0f, 0.1f, -0.04f, 0.0f},
+        {8.75f, -0.25f, 0.3f, -2.4f, 0.9f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.18f, -0.07f, 0.0f},
+        {9.0f, -0.25f, 0.3f, -2.9f, 0.2f, 0.0f, 0.25f, 0.0f, 0.25f, 0.0f, 0.0f, 0.0f, -0.02f, 0.0f},
+        {9.25f, -0.25f, 0.3f, -2.9f, 0.2f, 0.0f, 0.12f, 0.9f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 90.0f},
+        {9.5f, -0.25f, 0.3f, -2.2f, -0.45f, 0.9f, 0.1f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 200.0f},
+        {9.75f, -0.25f, 0.3f, -1.8f, 0.0f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {10.0f, -0.25f, 0.3f, -0.25f, 0.3f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {10.25f, 0.5f, 0.2f, 0.5f, 0.2f, 0.0f, 0.12f, 0.0f, 0.12f, 0.2f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {10.5f, 0.3f, 0.2f, 0.3f, 0.2f, 0.0f, 0.12f, 0.0f, 0.12f, 0.25f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {10.75f, -0.5f, 0.5f, -0.5f, 0.5f, 0.0f, 0.8f, 0.0f, 0.8f, 0.0f, 0.0f, 0.0f, -0.21f, 360.0f},
+        {11.0f, -0.7f, 1.0f, -0.7f, 1.0f, 0.0f, 1.2f, 0.0f, 1.2f, 0.0f, 0.0f, 0.0f, -0.45f, 360.0f},
+        {11.25f, -2.7f, 0.7f, -2.7f, 0.7f, 0.0f, 1.1f, 0.0f, 1.1f, 0.0f, 0.0f, 0.0f, -0.38f, 360.0f},
+        {11.5f, -3.0f, -0.35f, -3.0f, -0.35f, 0.0f, 1.05f, 0.0f, 1.05f, 0.0f, 0.0f, 0.0f, -0.35f, 360.0f},
+        {11.75f, -3.0f, -0.35f, -3.0f, -0.35f, 0.0f, 1.2f, 0.0f, 1.2f, 0.0f, 0.0f, 0.08f, -0.45f, 360.0f},
+        {12.0f, -3.0f, -0.35f, -3.0f, -0.35f, 0.0f, 1.05f, 0.0f, 1.05f, 0.0f, 0.0f, -0.08f, -0.35f, 360.0f},
+        {12.25f, -3.0f, -0.35f, -3.0f, -0.35f, 0.0f, 1.2f, 0.0f, 1.2f, 0.0f, 0.0f, 0.0f, -0.45f, 360.0f},
+        {12.5f, -2.7f, 0.6f, -2.7f, 0.6f, 0.0f, 0.85f, 0.0f, 0.85f, 0.0f, 0.0f, 0.0f, -0.24f, 360.0f},
+        {12.75f, -0.8f, 0.3f, -0.8f, 0.3f, 0.0f, 0.4f, 0.0f, 0.4f, 0.7f, 0.0f, 0.0f, -0.06f, 360.0f},
+        {13.0f, -0.6f, 0.2f, -0.6f, 0.2f, 0.0f, 0.5f, 0.0f, 0.5f, 0.95f, 0.0f, 0.0f, -0.09f, 360.0f},
+        {13.25f, -0.4f, 0.3f, -1.3f, 0.2f, 0.0f, 0.35f, 0.0f, 0.35f, 0.35f, 0.0f, 0.0f, -0.04f, 360.0f},
+        {13.5f, -0.25f, 0.3f, -1.9f, -0.4f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {13.75f, -0.25f, 0.3f, -1.3f, -0.6f, 0.0f, 0.12f, -1.4f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {14.0f, -0.25f, 0.3f, -1.9f, -0.3f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.3f, 0.0f, 0.0f, 360.0f},
+        {14.25f, -1.3f, -0.6f, -1.3f, -0.6f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.4f, 0.0f, 0.0f, 360.0f},
+        {14.5f, -1.3f, -0.6f, -1.3f, -0.6f, -1.4f, 0.1f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 360.0f},
+        {14.75f, -1.8f, -0.6f, -1.8f, -0.6f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, -0.3f, 0.0f, 0.0f, 360.0f},
+        {15.0f, -0.6f, 0.2f, -0.6f, 0.2f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, -0.2f, 0.0f, 0.0f, 360.0f},
+        {15.25f, -0.25f, 0.3f, -2.4f, 0.3f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.4f, 0.0f, -0.01f, 360.0f},
+        {15.5f, -0.7f, -0.3f, -0.7f, -0.3f, 0.0f, 0.35f, 0.0f, 0.35f, 0.3f, 0.3f, 0.0f, -0.04f, 360.0f},
+        {15.75f, -1.0f, 0.3f, -1.0f, 0.3f, 0.0f, 0.45f, 0.0f, 0.45f, 0.25f, -0.3f, 0.0f, -0.07f, 360.0f},
+        {16.0f, -0.8f, 0.6f, -0.8f, 0.6f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, -0.01f, 360.0f},
+        {16.25f, -0.2f, 1.6f, -0.2f, 2.2f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.0f, -0.07f, 360.0f},
+        {16.5f, -1.8f, -0.5f, -1.8f, -0.5f, 0.0f, 0.15f, 0.0f, 0.15f, 0.0f, 0.0f, 0.0f, -0.01f, 360.0f},
+        {16.75f, -1.5f, -0.4f, -2.7f, 0.2f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, -0.01f, 360.0f},
+        {17.0f, -0.25f, 0.3f, -2.7f, -0.3f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, -0.12f, -0.01f, 360.0f},
+        {17.25f, -0.25f, 0.3f, -2.2f, 1.0f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.15f, -0.07f, 360.0f},
+        {17.5f, -0.25f, 0.3f, -2.9f, 0.2f, 0.0f, 0.35f, 0.0f, 0.35f, 0.0f, 0.0f, 0.0f, -0.04f, 360.0f},
+        {17.75f, -0.25f, 0.3f, -2.9f, 0.2f, 0.0f, 0.12f, 0.9f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 450.0f},
+        {18.0f, -0.25f, 0.3f, -2.2f, -0.45f, 0.9f, 0.1f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 560.0f},
+        {18.5f, -0.6f, 0.2f, -1.2f, 0.0f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 690.0f},
+        {18.75f, -0.1f, 0.15f, -1.3f, -0.6f, 0.0f, 0.12f, -1.4f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {19.0f, -0.25f, 0.3f, -2.0f, 0.1f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {19.25f, -0.25f, 0.3f, -1.3f, -0.6f, 0.0f, 0.12f, -1.4f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {19.5f, -0.25f, 0.3f, -2.2f, -0.45f, 0.0f, 0.12f, -1.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {19.75f, -0.25f, 0.3f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {20.0f, -0.25f, 0.3f, -1.3f, -0.6f, -1.4f, 0.1f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {20.25f, -1.8f, -0.5f, -1.8f, -0.5f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f},
+        {20.5f, -1.0f, -0.4f, -1.0f, -0.4f, 0.0f, 0.15f, 0.0f, 0.15f, 0.0f, 0.4f, 0.0f, -0.01f, 720.0f},
+        {20.75f, -1.0f, 0.0f, -1.6f, 0.6f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.5f, 0.0f, -0.01f, 720.0f},
+        {21.0f, -1.1f, -0.4f, -1.1f, -0.4f, 0.0f, 0.45f, 0.0f, 0.45f, 0.25f, 0.4f, 0.0f, -0.07f, 720.0f},
+        {21.25f, -1.1f, -0.4f, -1.1f, -0.4f, 0.0f, 0.6f, 0.0f, 0.6f, 0.3f, 0.2f, 0.0f, -0.12f, 720.0f},
+        {21.5f, -0.5f, 0.2f, -0.5f, 0.2f, 0.0f, 0.55f, 0.0f, 0.55f, 0.2f, 0.0f, 0.0f, -0.1f, 720.0f},
+        {21.75f, -0.2f, 1.75f, -0.2f, 2.1f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.0f, -0.07f, 720.0f},
+        {22.0f, -2.8f, 0.5f, -2.8f, 0.5f, 0.0f, 0.25f, 0.0f, 0.25f, 0.0f, 0.0f, 0.0f, -0.02f, 720.0f},
+        {22.25f, -1.7f, -0.6f, -1.7f, -0.6f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f, -0.12f, -0.01f, 720.0f},
+        {22.5f, -1.3f, -0.6f, -2.6f, 0.3f, 0.0f, 0.25f, 0.0f, 0.25f, 0.0f, 0.0f, 0.0f, -0.02f, 720.0f},
+        {22.75f, -0.25f, 0.3f, -2.6f, 0.4f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.1f, -0.07f, 720.0f},
+        {23.0f, -0.25f, 0.3f, -2.2f, 1.0f, 0.0f, 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.18f, -0.09f, 720.0f},
+        {23.25f, -1.3f, -0.6f, -2.9f, 0.2f, 0.0f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, -0.03f, 720.0f},
+        {23.5f, -3.0f, -0.35f, -3.0f, -0.35f, 0.0f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, -0.1f, -0.03f, 720.0f},
+        {23.75f, -3.0f, -0.35f, -3.0f, -0.35f, 0.0f, 0.45f, 0.0f, 0.45f, 0.0f, 0.0f, 0.12f, -0.07f, 720.0f},
+        {24.35f, -0.1f, 0.15f, -2.2f, -0.45f, 0.0f, 0.12f, 0.0f, 0.12f, 0.0f, 0.0f, 0.0f, 0.0f, 720.0f}
+    };
+
+    private static void bailao(Pose p, float seconds) {
+        int i = 0;
+        while (i < BAILAO.length - 2 && BAILAO[i + 1][0] <= seconds) i++;
+        float[] a = BAILAO[i], b = BAILAO[i + 1];
+        float f = Math.max(0f, Math.min(1f, (seconds - a[0]) / (b[0] - a[0])));
+        f = f * f * (3 - 2 * f);
+        float[] v = new float[a.length];
+        for (int k = 1; k < a.length; k++) v[k] = a[k] + (b[k] - a[k]) * f;
+
+        p.raPitch = v[1];
+        p.raRoll = v[2];
+        p.laPitch = v[3];
+        p.laRoll = -v[4];
+        // Braço cruzando o corpo: gira para dentro.
+        p.raYaw = Math.min(0f, v[2]);
+        p.laYaw = -Math.min(0f, v[4]);
+        p.rlPitch = v[5];
+        p.rlRoll = v[6];
+        p.llPitch = v[7];
+        p.llRoll = -v[8];
+        p.lean = v[9];
+        p.bodyYaw = v[10];
+        p.bodyRoll = v[11];
+        p.headRoll = -v[11] * 0.6f;
+        p.y = v[12];
+        p.spin = v[13];
     }
 
-    // Quatro trechos de 2 batidas: braços cruzados, chutes, laço no alto e giro.
-    private static void defaultDance(Pose p, float b) {
-        float s = sin(b * 2 * PI);
-        int part = (int) (b / 2) % 4;
-        switch (part) {
-            case 0 -> {
-                p.raPitch = -1.5f + 0.35f * s;
-                p.laPitch = -1.5f - 0.35f * s;
-                p.raYaw = -0.7f;
-                p.laYaw = 0.7f;
-                p.bodyYaw = 0.25f * s;
-                p.y = 0.08f * Math.abs(s);
-            }
-            case 1 -> {
-                p.rlPitch = -1.1f * pos(s);
-                p.llPitch = -1.1f * pos(-s);
-                p.raPitch = 0.9f * s;
-                p.laPitch = -0.9f * s;
-                p.raRoll = 0.5f;
-                p.laRoll = -0.5f;
-                p.y = 0.12f * Math.abs(s);
-            }
-            case 2 -> {
-                p.raPitch = -2.8f + 0.4f * sin(b * 4 * PI);
-                p.raRoll = 0.4f * (float) Math.cos(b * 4 * PI);
-                p.laRoll = -0.9f;
-                p.laYaw = 0.4f;
-                p.rlRoll = 0.3f * pos(s);
-                p.llRoll = -0.3f * pos(-s);
-                p.bodyRoll = 0.15f * s;
-                p.headYaw = 0.3f * s;
-            }
-            default -> {
-                p.spin = 360f * ((b % 2) / 2f);
-                p.raRoll = 1.5f;
-                p.laRoll = -1.5f;
-                p.rlRoll = 0.2f;
-                p.llRoll = -0.2f;
-                p.y = 0.15f * Math.abs(sin(b * PI / 2));
-            }
-        }
+    private static float smooth(float from, float to, float t) {
+        float f = Math.max(0f, Math.min(1f, (t - from) / (to - from)));
+        return f * f * (3 - 2 * f);
     }
 
-    // Braços balançam juntos de um lado ao outro, alternando frente/trás; joelhos para dentro e fora.
-    private static void orange(Pose p, float b) {
-        float s = sin(b * 2 * PI);
-        float c = (float) Math.cos(b * PI);
-        p.raRoll = 0.15f + 0.9f * s;
-        p.laRoll = -0.15f + 0.9f * s;
-        p.raPitch = c > 0 ? -0.7f : 0.7f;
-        p.laPitch = p.raPitch;
-        p.rlRoll = 0.25f * s;
-        p.llRoll = -0.25f * s;
-        p.bodyRoll = -0.18f * s;
-        p.lean = 0.15f;
-        p.headRoll = 0.25f * s;
-        p.headPitch = 0.15f * c;
-        p.x = -0.08f * s;
-        p.y = 0.07f * Math.abs(s);
+    // 5 s: segura o mastro, joga a bandeira para o lado (1,2 a 1,9 s) e traz de volta (2,3 a 3 s).
+    private static void bandeirao(Pose p, float t) {
+        float k = smooth(1.2f, 1.9f, t) - smooth(2.3f, 3.0f, t);
+        p.flag = true;
+        p.flagTilt = -0.55f * k;
+        p.laRoll = -(1.5f + 1.2f * k);
+        p.raRoll = 0.45f + 0.65f * k;
+        p.rlRoll = 0.18f + 0.15f * k;
+        p.llRoll = -0.18f - 0.15f * k;
+        p.bodyRoll = -0.1f * k;
+        p.headRoll = 0.08f * k;
     }
 }

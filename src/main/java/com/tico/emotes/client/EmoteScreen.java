@@ -62,6 +62,10 @@ public class EmoteScreen extends Screen {
         int x = cx + Math.round(p.x * 20);
         int y = cy - Math.round(p.y * 30);
         int neck = y - 14, hip = y + 6;
+        if (p.flag) {
+            line(ctx, x + 16, neck - 16, x + 16, cy + 22, 0xFF7A5230);
+            ctx.fill(x + 8, neck - 16, x + 24, neck + 2, 0xFF3A2A22);
+        }
         ctx.fill(x - 5, neck - 11, x + 5, neck - 1, color);
         line(ctx, x, neck, x, hip, color);
         limb(ctx, x - 2, neck + 2, p.raRoll, p.raPitch, -1, color);

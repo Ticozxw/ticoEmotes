@@ -18,6 +18,8 @@ public class EmoteSound extends MovingSoundInstance {
                 SoundInstance.createRandom());
         this.player = player;
         this.volume = volume;
+        this.repeat = true;
+        this.repeatDelay = 0;
         follow();
     }
 
