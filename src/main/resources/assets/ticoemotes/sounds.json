@@ -1,0 +1,6 @@
+{
+  "jamal":  { "sounds": [{ "name": "ticoemotes:jamal",  "attenuation_distance": 32 }] },
+  "bailao": { "sounds": [{ "name": "ticoemotes:bailao", "attenuation_distance": 32 }] },
+  "default_dance": { "sounds": [{ "name": "ticoemotes:default_dance", "attenuation_distance": 32 }] },
+  "orange": { "sounds": [{ "name": "ticoemotes:orange", "attenuation_distance": 32 }] }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "ticoemotes",
+  "version": "${version}",
+  "name": "TicoEmotes",
+  "description": "Danças e emotes multiplayer.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.tico.emotes.TicoEmotes"],
+    "client": ["com.tico.emotes.client.TicoEmotesClient"]
+  },
+  "mixins": ["ticoemotes.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
