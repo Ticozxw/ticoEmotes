@@ -56,6 +56,14 @@ public class EmoteScreen extends Screen {
         ctx.fill(bx, stopY(), bx + 80, stopY() + 18, hoverStop ? 0xEE8A2F3A : 0xCC4A1F28);
         ctx.drawCenteredTextWithShadow(textRenderer, "Parar", width / 2, stopY() + 5, 0xFFFFFFFF);
         ctx.getMatrices().pop();
+
+        // Abas no topo.
+        ctx.fill(width / 2 - 82, 6, width / 2 - 2, 24, 0xEE34344A);
+        ctx.fill(width / 2 + 2, 6, width / 2 + 82, 24, inside(mouseX, mouseY, width / 2 + 2, 6, 80, 18) ? 0xEE34344A : 0xCC1C1C28);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Emotes", width / 2 - 42, 11, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Sky", width / 2 + 42, 11, 0xFFFFFFFF);
+        ctx.fill(width / 2 + 86, 6, width / 2 + 136, 24, 0xEE3A1A5C);
+        ctx.drawCenteredTextWithShadow(textRenderer, "PvP", width / 2 + 111, 11, 0xFFFFFFFF);
     }
 
     private void drawFigure(DrawContext ctx, Pose p, int cx, int cy, int color) {
@@ -92,6 +100,14 @@ public class EmoteScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0 || closedAt >= 0) return false;
+        if (inside(mx, my, width / 2 + 86, 6, 50, 18)) {
+            client.setScreen(new PvpScreen());
+            return true;
+        }
+        if (inside(mx, my, width / 2 + 2, 6, 80, 18)) {
+            client.setScreen(new SkyScreen());
+            return true;
+        }
         for (Emote e : Emote.values()) {
             if (inside(mx, my, cardX(e.ordinal()), cardY(e.ordinal()), W, H)) {
                 ClientEmotes.request(e.ordinal());

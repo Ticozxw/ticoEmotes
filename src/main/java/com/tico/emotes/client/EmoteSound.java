@@ -29,6 +29,13 @@ public class EmoteSound extends MovingSoundInstance {
         this.z = player.getZ();
     }
 
+    /** Encerra o som por dentro, além do SoundManager.stop. */
+    public void cancel() {
+        this.repeat = false;
+        this.volume = 0f;
+        setDone();
+    }
+
     @Override
     public void tick() {
         if (player.isRemoved()) setDone();

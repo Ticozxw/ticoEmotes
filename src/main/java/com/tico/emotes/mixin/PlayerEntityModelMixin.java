@@ -1,6 +1,7 @@
 package com.tico.emotes.mixin;
 
 import com.tico.emotes.client.ClientEmotes;
+import com.tico.emotes.client.Looks;
 import com.tico.emotes.client.Pose;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
@@ -40,7 +41,9 @@ public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends Bip
 
         if (entity instanceof PlayerEntity) {
             ClientEmotes.Frame frame = ClientEmotes.frame(entity.getUuid(), progress - entity.age);
-            if (frame != null) {
+            if (frame == null) {
+                ticoemotes$walk(entity, limbAngle, limbDistance, progress);
+            } else {
                 Pose p = frame.pose();
                 float w = frame.weight();
                 mix(head, p.headPitch, p.headYaw, p.headRoll, w);
@@ -50,22 +53,7 @@ public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends Bip
                 mix(rightLeg, p.rlPitch, 0, p.rlRoll, w);
                 mix(leftLeg, p.llPitch, 0, p.llRoll, w);
 
-                // Inclina o tronco mantendo o quadril no lugar.
-                float dz = -12f * MathHelper.sin(body.pitch);
-                float dy = 12f * (1f - MathHelper.cos(body.pitch));
-                float dx = 12f * MathHelper.sin(body.roll);
-                body.pivotZ = dz;
-                body.pivotX = dx;
-                body.pivotY += dy;
-                head.pivotZ = dz;
-                head.pivotX = dx;
-                head.pivotY += dy;
-                rightArm.pivotZ += dz;
-                leftArm.pivotZ += dz;
-                rightArm.pivotX += dx;
-                leftArm.pivotX += dx;
-                rightArm.pivotY += dy;
-                leftArm.pivotY += dy;
+                ticoemotes$hips();
             }
         }
         hat.copyTransform(head);
@@ -74,6 +62,68 @@ public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends Bip
         rightSleeve.copyTransform(rightArm);
         leftPants.copyTransform(leftLeg);
         rightPants.copyTransform(rightLeg);
+    }
+
+    /** Inclina o tronco mantendo o quadril no lugar. */
+    private void ticoemotes$hips() {
+        float dz = -12f * MathHelper.sin(body.pitch);
+        float dy = 12f * (1f - MathHelper.cos(body.pitch));
+        float dx = 12f * MathHelper.sin(body.roll);
+        body.pivotZ = dz;
+        body.pivotX = dx;
+        body.pivotY += dy;
+        head.pivotZ = dz;
+        head.pivotX = dx;
+        head.pivotY += dy;
+        rightArm.pivotZ += dz;
+        leftArm.pivotZ += dz;
+        rightArm.pivotX += dx;
+        leftArm.pivotX += dx;
+        rightArm.pivotY += dy;
+        leftArm.pivotY += dy;
+    }
+
+    /** Estilos de andar: só visual. Não mexe enquanto ataca, agacha ou monta. */
+    private void ticoemotes$walk(T entity, float angle, float distance, float time) {
+        int[] look = Looks.of(entity.getUuid());
+        if (look == null || look[8] == 0 || sneaking || riding || handSwingProgress > 0
+                || entity.isUsingItem() || entity.isSwimming() || entity.isFallFlying()) return;
+        float move = Math.min(1f, distance);
+        float step = MathHelper.cos(angle * 0.6662f);
+        switch (look[8]) {
+            case 1 -> { // ninja: inclinado, braços para trás
+                body.pitch = 0.45f * move;
+                rightArm.pitch = MathHelper.lerp(move, rightArm.pitch, 1.4f);
+                leftArm.pitch = MathHelper.lerp(move, leftArm.pitch, 1.4f);
+                ticoemotes$hips();
+            }
+            case 2 -> { // zumbi: braços esticados
+                rightArm.pitch = -1.5f + 0.1f * MathHelper.sin(time * 0.1f);
+                leftArm.pitch = -1.5f - 0.1f * MathHelper.sin(time * 0.1f);
+                head.roll = 0.25f;
+            }
+            case 3 -> { // robô: movimentos em degraus
+                float q = Math.round(step * 2f) / 2f;
+                rightArm.pitch = -q * move;
+                leftArm.pitch = q * move;
+                rightLeg.pitch = q * move;
+                leftLeg.pitch = -q * move;
+                rightArm.roll = 0;
+                leftArm.roll = 0;
+            }
+            case 4 -> { // gingado
+                body.roll = 0.18f * step * move;
+                head.roll = -0.15f * step * move;
+                rightArm.roll += 0.5f * move;
+                leftArm.roll -= 0.5f * move;
+                ticoemotes$hips();
+            }
+            default -> { // herói: peito aberto, mãos na cintura quando parado
+                rightArm.roll = 0.35f;
+                leftArm.roll = -0.35f;
+                head.pitch -= 0.08f;
+            }
+        }
     }
 
     private static void mix(ModelPart part, float pitch, float yaw, float roll, float w) {

@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.tico.emotes.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["PlayerEntityModelMixin", "PlayerEntityRendererMixin"],
+  "client": ["PlayerEntityModelMixin", "PlayerEntityRendererMixin", "WorldRendererMixin", "BackgroundRendererMixin", "MouseMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -9,6 +9,7 @@ import net.minecraft.client.option.Perspective;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -23,6 +24,7 @@ public final class ClientEmotes {
         long start;
         long stoppedAt = -1;
         EmoteSound sound;
+        Vec3d origin;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -89,6 +91,17 @@ public final class ClientEmotes {
                 silence(s);
                 continue;
             }
+            // Seu próprio personagem: para na hora ao andar, pular ou agachar, sem esperar o servidor.
+            if (player == client.player) {
+                if (s.origin == null) s.origin = player.getPos();
+                if (player.isSneaking() || player.getPos().squaredDistanceTo(s.origin) > 0.09) {
+                    s.stoppedAt = ticks;
+                    silence(s);
+                    restorePerspective();
+                    request(-1);
+                    continue;
+                }
+            }
             // O próprio arquivo de áudio inteiro fica em loop enquanto o emote estiver ativo.
             if (s.sound == null) {
                 s.sound = new EmoteSound(player, s.emote, EmoteConfig.get().volume);
@@ -99,6 +112,7 @@ public final class ClientEmotes {
 
     private static void silence(State s) {
         if (s.sound != null) {
+            s.sound.cancel();
             MinecraftClient.getInstance().getSoundManager().stop(s.sound);
             s.sound = null;
         }

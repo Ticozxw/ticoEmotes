@@ -23,32 +23,58 @@ public final class Pose {
 
     /** @param ticks tempo desde o início; 10 ticks = 1 batida (120 BPM). */
     public static Pose of(Emote emote, float ticks) {
-        float b = (ticks % emote.loopTicks) / 10f;
         Pose p = new Pose();
         switch (emote) {
-            case JAMAL -> jamal(p, b);
+            case JAMAL -> jamal(p, ticks % emote.loopTicks);
             case BAILAO -> bailao(p, (ticks % emote.loopTicks) / 20f);
             case BANDEIRAO -> bandeirao(p, (ticks % emote.loopTicks) / 20f);
         }
         return p;
     }
 
-    // Passinho rápido: pernas cruzando, braços em soco alternado.
-    private static void jamal(Pose p, float b) {
-        float s = sin(b * 2 * PI);
-        float h = sin(b * PI);
-        p.rlRoll = 0.35f * s;
-        p.llRoll = 0.35f * s;
-        p.rlPitch = -0.6f * pos(h);
-        p.llPitch = -0.6f * pos(-h);
-        p.raPitch = -1.4f + 0.6f * s;
-        p.laPitch = -1.4f - 0.6f * s;
-        p.raYaw = -0.35f;
-        p.laYaw = 0.35f;
-        p.bodyYaw = 0.3f * h;
-        p.headRoll = 0.2f * s;
-        p.x = 0.12f * h;
-        p.y = 0.08f * Math.abs(s);
+    // Passinho do Jamal, a partir do vídeo: um passo a cada 0,375 s, joelhos alternados,
+    // antebraços girando na frente e o braço direito subindo cruzado.
+    // braço dir. (pitch, giro), braço esq. (pitch, giro), torce, tomba
+    private static final float[][] JAMAL = {
+        {-2.3f, -0.6f, -0.4f, -0.1f,  0.25f,  0.10f},
+        {-1.3f, -0.7f, -0.9f,  0.7f,  0.05f, -0.05f},
+        {-0.8f, -0.5f, -1.4f,  0.7f, -0.15f, -0.08f},
+        {-1.4f, -0.7f, -0.9f,  0.6f, -0.05f,  0.05f},
+        {-2.1f, -0.2f, -0.6f,  0.2f,  0.25f,  0.10f},
+        {-1.0f, -0.7f, -1.3f,  0.7f, -0.05f, -0.05f},
+        {-2.2f, -0.8f, -1.0f,  0.5f, -0.25f, -0.10f},
+        {-1.1f, -0.6f, -0.8f,  0.6f,  0.00f,  0.05f},
+    };
+
+    private static void jamal(Pose p, float ticks) {
+        float step = ticks / 7.5f;
+        int i = (int) step % JAMAL.length;
+        float f = Math.min(1f, (step - (int) step) * 1.6f); // chega rápido e segura
+        f = f * f * (3 - 2 * f);
+        float[] a = JAMAL[(i + JAMAL.length - 1) % JAMAL.length], b = JAMAL[i];
+        float[] v = new float[a.length];
+        for (int k = 0; k < a.length; k++) v[k] = a[k] + (b[k] - a[k]) * f;
+
+        p.raPitch = v[0];
+        p.raYaw = v[1];
+        p.laPitch = v[2];
+        p.laYaw = v[3];
+        p.bodyYaw = v[4];
+        p.bodyRoll = v[5];
+        p.headRoll = -v[5];
+        p.lean = 0.14f;
+
+        float hop = sin((step - (int) step) * PI);
+        if (i % 2 == 0) {
+            p.rlPitch = -0.85f * hop;
+            p.llPitch = 0.12f * hop;
+        } else {
+            p.llPitch = -0.85f * hop;
+            p.rlPitch = 0.12f * hop;
+        }
+        p.rlRoll = 0.1f;
+        p.llRoll = -0.1f;
+        p.y = 0.09f * hop;
     }
 
     // Coreografia copiada de um vídeo, um quadro-chave a cada 0,25 s.

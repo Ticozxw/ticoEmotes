@@ -1,7 +1,7 @@
 package com.tico.emotes;
 
 public enum Emote {
-    JAMAL("jamal", "Passinho do Jamal", 0xFFFFC83D, 80),
+    JAMAL("jamal", "Passinho do Jamal", 0xFFFFC83D, 60),
     BAILAO("bailao", "Bailão Batendo Coxa", 0xFFFF5C8A, 487),
     BANDEIRAO("bandeirao", "Bandeirão", 0xFFE0542F, 100);
 

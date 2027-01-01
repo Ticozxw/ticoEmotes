@@ -17,9 +17,12 @@ import java.util.UUID;
 public class TicoEmotesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        Pvp.register();
+        Looks.register();
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof PlayerEntityRenderer playerRenderer) {
                 helper.register(new FlagFeature(playerRenderer));
+                helper.register(new CosmeticFeature(playerRenderer));
             }
         });
 
@@ -33,6 +36,8 @@ public class TicoEmotesClient implements ClientModInitializer {
                 }
             }
             ClientEmotes.tick(client);
+            Pvp.tick(client);
+            Looks.tick(client);
         });
 
         ClientPlayNetworking.registerGlobalReceiver(EmoteServer.STATE, (client, handler, buf, sender) -> {

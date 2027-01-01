@@ -12,12 +12,28 @@ import java.nio.file.Path;
 public class EmoteConfig {
     public float volume = 1.0f;
     public boolean thirdPerson = true;
+    public String sky = "NORMAL";
+    public int trail = 0, aura = 0, hit = 0, kill = 0;
+    public int hud = 0;
+    public int quality = 2;
+    public int wings = 0, hat = 0, cape = 0, pet = 0;
+    public boolean showCosmetics = true, showOthers = true;
+    public int hand = 0, swing = 0, ghost = 0, aura3d = 0, walk = 0;
 
     private static EmoteConfig instance;
 
     public static EmoteConfig get() {
         if (instance == null) load();
         return instance;
+    }
+
+    public void save() {
+        try {
+            Files.writeString(FabricLoader.getInstance().getConfigDir().resolve("ticoemotes.json"),
+                    new GsonBuilder().setPrettyPrinting().create().toJson(this));
+        } catch (IOException ignored) {
+            // A escolha continua valendo até fechar o jogo.
+        }
     }
 
     private static void load() {
@@ -31,6 +47,7 @@ public class EmoteConfig {
                 instance = new EmoteConfig();
                 Files.writeString(file, gson.toJson(instance));
             }
+            instance.quality = Math.max(1, Math.min(3, instance.quality));
         } catch (IOException | RuntimeException e) {
             instance = new EmoteConfig();
         }

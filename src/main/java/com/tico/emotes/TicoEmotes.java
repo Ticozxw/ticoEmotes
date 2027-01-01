@@ -8,5 +8,6 @@ public class TicoEmotes implements ModInitializer {
     @Override
     public void onInitialize() {
         EmoteServer.register();
+        CosmeticServer.register();
     }
 }
