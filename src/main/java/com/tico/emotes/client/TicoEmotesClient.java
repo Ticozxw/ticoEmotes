@@ -18,6 +18,7 @@ public class TicoEmotesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Pvp.register();
+        TrailRenderer.register();
         Looks.register();
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof PlayerEntityRenderer playerRenderer) {

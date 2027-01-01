@@ -32,6 +32,9 @@ public class PvpScreen extends Screen {
             });
         }
         button("§bCosmetics", width / 2 + 92, height - 24, 60, () -> client.setScreen(new CosmeticsScreen()));
+        if (page == 0 && cfg.trail > 0) {
+            button("§dPersonalizar", width / 2 - 152, height - 24, 76, () -> client.setScreen(new TrailScreen()));
+        }
         String[] items = switch (page) {
             case 0 -> Pvp.TRAILS;
             case 1 -> Pvp.AURAS;

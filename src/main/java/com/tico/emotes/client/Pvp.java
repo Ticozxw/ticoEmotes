@@ -20,8 +20,8 @@ import java.util.Random;
 
 /** Trails, auras, efeitos de hit/kill, combo e HUD. Tudo local: só aparece para você. */
 public final class Pvp {
-    public static final String[] TRAILS = {"Desligado", "Chama", "Arco-íris", "Raio", "Coração", "Ender", "Alma",
-            "Magia", "Estrelas", "Neve", "Fumaça", "Portal", "Cerejeira", "Vagalume", "Água", "Nuvem", "Música"};
+    public static final String[] TRAILS = {"Desligado", "Energia", "Luz", "Fogo", "Elétrico", "Estrelas",
+            "Mágico", "Sombras", "Gradiente", "Linhas", "Geométrico", "Fita 3D", "Arco-íris"};
     public static final String[] AURAS = {"Desligado", "Roxa", "Vermelha", "Azul", "Dourada", "Sombria",
             "Elétrica", "Fogo", "Mágica"};
     public static final String[] HITS = {"Desligado", "Sangue", "Elétrico", "Estrelas", "Corações", "Roxo",
@@ -33,7 +33,7 @@ public final class Pvp {
     private static final Random RANDOM = new Random();
     private static final List<Long> LEFT = new ArrayList<>();
     private static final List<Long> RIGHT = new ArrayList<>();
-    private static long ticks, attackTick = -100, hitTick = -100, lastParticle;
+    private static long ticks, attackTick = -100, hitTick = -100;
     private static PlayerEntity target;
     private static boolean pending;
     private static int combo;
@@ -90,7 +90,6 @@ public final class Pvp {
 
         PlayerEntity me = client.player;
         if (me.isInvisible() || me.isSpectator()) return;
-        if (cfg.trail > 0) trail(client, me, cfg);
         if (cfg.aura > 0 && !client.options.getPerspective().isFirstPerson() && ticks % (4 - cfg.quality) == 0) {
             aura(client, me, cfg.aura);
         }
@@ -112,35 +111,6 @@ public final class Pvp {
 
     private static double spread(double r) {
         return (RANDOM.nextDouble() * 2 - 1) * r;
-    }
-
-    private static void trail(MinecraftClient c, PlayerEntity me, EmoteConfig cfg) {
-        double speed = Math.abs(me.getX() - me.prevX) + Math.abs(me.getZ() - me.prevZ);
-        boolean air = !me.isOnGround();
-        if (speed < 0.01 && !air) return;
-        int interval = me.isSprinting() || air ? 4 - cfg.quality : 6 - cfg.quality;
-        if (ticks - lastParticle < interval) return;
-        lastParticle = ticks;
-        ParticleEffect p = switch (cfg.trail) {
-            case 1 -> ParticleTypes.FLAME;
-            case 2 -> dust(rainbow(), 1.4f);
-            case 3 -> ParticleTypes.ELECTRIC_SPARK;
-            case 4 -> ParticleTypes.HEART;
-            case 5 -> ParticleTypes.REVERSE_PORTAL;
-            case 6 -> ParticleTypes.SOUL;
-            case 7 -> ParticleTypes.WITCH;
-            case 8 -> ParticleTypes.END_ROD;
-            case 9 -> ParticleTypes.SNOWFLAKE;
-            case 10 -> ParticleTypes.SMOKE;
-            case 11 -> ParticleTypes.PORTAL;
-            case 12 -> ParticleTypes.CHERRY_LEAVES;
-            case 13 -> ParticleTypes.GLOW;
-            case 14 -> ParticleTypes.SPLASH;
-            case 15 -> ParticleTypes.CLOUD;
-            default -> ParticleTypes.NOTE;
-        };
-        add(c, p, me.getX() + spread(.25), me.getY() + .15 + (air ? 0 : RANDOM.nextDouble() * .3),
-                me.getZ() + spread(.25), 0, .01, 0);
     }
 
     private static void aura(MinecraftClient c, PlayerEntity me, int type) {
