@@ -28,7 +28,8 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
     public static final String[] HANDS = {"Nenhum", "Fogo", "Energia", "Contorno", "Gradiente"};
     public static final String[] SWINGS = {"Nenhum", "Roxo", "Azul", "Vermelho", "Arco-íris"};
     public static final String[] GHOSTS = {"Nenhuma", "Roxa", "Azul", "Vermelha", "Branca"};
-    public static final String[] AURAS = {"Nenhuma", "Anéis", "Cubos", "Pilar de Luz", "Runas"};
+    public static final String[] AURAS = {"Nenhuma", "Energia", "Elétrica", "Demoníaca", "Angelical",
+            "Cósmica", "Fogo", "Sombras", "Cristais", "Holográfica", "Plasma"};
     public static final String[] WALKS = {"Normal", "Ninja", "Zumbi", "Robô", "Gingado", "Herói"};
 
     private static final Identifier WHITE = new Identifier(TicoEmotes.MOD_ID, "textures/branco.png");
@@ -38,6 +39,29 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
     private VertexConsumer out;
     private int light;
     private int alpha = 255;
+    private ItemStyle style = new ItemStyle();
+    private boolean own;
+    private float clock;
+
+    /** Escolhe os ajustes do item e devolve o tempo dele. Os dos outros jogadores ficam no padrão. */
+    private float use(int category, int item) {
+        style = own ? ItemStyle.of(category, item) : new ItemStyle();
+        alpha = 255;
+        return style.animate ? clock * style.speed : 0f;
+    }
+
+    /** Posição, rotação e tamanho do item atual (unidades em pixels do modelo). */
+    private void place() {
+        stack.translate(style.x, -style.y, style.z);
+        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(style.rotation));
+        stack.scale(style.scale * style.width, style.scale * style.height, style.scale * style.width);
+    }
+
+    private int recolor(int c) {
+        if (!style.custom) return c;
+        int light = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
+        return light > 150 ? style.color1 : light > 70 ? style.color2 : style.color3;
+    }
 
     public CosmeticFeature(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> context) {
         super(context);
@@ -50,21 +74,26 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
         if (look == null || player.isInvisible()) return;
         stack = matrices;
         light = lightLevel;
-        float time = player.age + tickDelta;
-        if (look[6] > 0 || look[4] > 0 || look[5] > 0 || look[7] > 0) {
-            out = consumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE));
-            if (look[6] > 0) ghosts(look[6], player, tickDelta);
-            if (look[4] > 0) hands(look[4], time);
-            if (look[5] > 0) swing(look[5], player, tickDelta);
-            if (look[7] > 0) aura(look[7], time);
-            alpha = 255;
-        }
-        out = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE));
+        clock = player.age + tickDelta;
+        own = player == MinecraftClient.getInstance().player;
+        out = consumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE));
 
+        if (look[6] > 0) {
+            use(6, look[6]);
+            ghosts(look[6], player, tickDelta);
+        }
+        if (look[4] > 0) hands(look[4], use(4, look[4]));
+        if (look[5] > 0) {
+            use(5, look[5]);
+            swing(look[5], player, tickDelta);
+        }
+        if (look[7] > 0) aura(look[7], use(7, look[7]));
         if (look[1] > 0) {
+            float time = use(1, look[1]);
             matrices.push();
             getContextModel().head.rotate(matrices);
             matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            place();
             hat(look[1], time);
             matrices.pop();
         }
@@ -72,22 +101,32 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
         getContextModel().body.rotate(matrices);
         matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
         boolean moving = limbDistance > 0.1f || !player.isOnGround();
-        if (look[2] > 0) cape(look[2], time, Math.min(1f, limbDistance));
+        if (look[2] > 0) {
+            float time = use(2, look[2]);
+            matrices.push();
+            place();
+            cape(look[2], time, Math.min(1f, limbDistance));
+            matrices.pop();
+        }
         if (look[0] > 0) {
-            float flap = 22f + (moving ? 28f : 10f) * MathHelper.sin(time * (moving ? 0.45f : 0.12f));
+            float time = use(0, look[0]);
+            float flap = 22f + style.opening + (moving ? 28f : 10f) * MathHelper.sin(time * (moving ? 0.45f : 0.12f));
             for (int side = -1; side <= 1; side += 2) {
                 matrices.push();
-                matrices.translate(side * 1.5f, 3f, 3.2f);
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-side * flap));
+                matrices.translate(side * (1.5f + style.x), 3f - style.y, 3.2f + style.z);
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-side * (flap + style.rotation)));
+                matrices.scale(style.scale * style.width, style.scale * style.height, style.scale);
                 wing(look[0], side, time);
                 matrices.pop();
             }
         }
         matrices.pop();
         if (look[3] > 0) {
+            float time = use(3, look[3]);
             matrices.push();
             matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
             matrices.translate(13f, -3f + 2f * MathHelper.sin(time * 0.12f), 3f);
+            place();
             pet(look[3], time);
             matrices.pop();
         }
@@ -264,6 +303,7 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
             stack.push();
             (s < 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(stack);
             stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            place();
             float cx = s;
             if (type == 1) {
                 for (int i = 0; i < 6; i++) {
@@ -299,6 +339,7 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
         if (progress <= 0 || !(player.getMainHandStack().getItem() instanceof net.minecraft.item.SwordItem)) return;
         stack.push();
         stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        place();
         float start = -2.6f, sweep = 2.4f * Math.min(1f, progress * 1.5f);
         for (int i = 0; i < 12; i++) {
             float a = start + sweep * i / 12f, b = start + sweep * (i + 1) / 12f;
@@ -312,31 +353,137 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
         stack.pop();
     }
 
-    private void aura(int type, float time) {
+    /** Traço 3D: duas placas cruzadas entre dois pontos. */
+    private void seg(float x0, float y0, float z0, float x1, float y1, float z1, float w, int color) {
+        quad(x0 - w, y0, z0, x0 + w, y0, z0, x1 + w, y1, z1, x1 - w, y1, z1, color, GLOW);
+        quad(x0, y0, z0 - w, x0, y0, z0 + w, x1, y1, z1 + w, x1, y1, z1 - w, color, GLOW);
+    }
+
+    private void gem(float x, float y, float z, float r, float h, int color) {
+        for (int i = 0; i < 4; i++) {
+            float a = i * MathHelper.HALF_PI, b = a + MathHelper.HALF_PI;
+            float x0 = x + r * MathHelper.cos(a), z0 = z + r * MathHelper.sin(a);
+            float x1 = x + r * MathHelper.cos(b), z1 = z + r * MathHelper.sin(b);
+            quad(x, y - h, z, x0, y, z0, x1, y, z1, x, y - h, z, i % 2 == 0 ? color : shade(color, .7f), GLOW);
+            quad(x, y + h, z, x0, y, z0, x1, y, z1, x, y + h, z, shade(color, .55f), GLOW);
+        }
+    }
+
+    private void aura(int type, float t) {
         stack.push();
         stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        if (type == 1) {
-            alpha = 190;
-            for (int k = 0; k < 3; k++) {
-                ring(0, 4 + k * 8 + 2 * MathHelper.sin(time * .1f + k), 11, .6f, 1.2f, 28, 0x9D4DFF, GLOW);
+        // Escala em volta do chão, para a aura não afundar.
+        stack.translate(0, 24, 0);
+        place();
+        stack.translate(0, -24, 0);
+        int n = Math.max(2, Math.round(8 * style.amount));
+        switch (type) {
+            case 1 -> { // energia: fitas que sobem onduladas
+                alpha = 150;
+                for (int i = 0; i < n; i++) {
+                    float a = i * MathHelper.TAU / n + t * .03f;
+                    for (int k = 0; k < 10; k++) {
+                        float r0 = 10 + 1.5f * MathHelper.sin(t * .2f - k + i), r1 = 10 + 1.5f * MathHelper.sin(t * .2f - k - 1 + i);
+                        alpha = 210 - k * 20;
+                        seg(r0 * MathHelper.cos(a + k * .08f), 24 - k * 3.4f, r0 * MathHelper.sin(a + k * .08f),
+                                r1 * MathHelper.cos(a + (k + 1) * .08f), 20.6f - k * 3.4f, r1 * MathHelper.sin(a + (k + 1) * .08f),
+                                .45f, k < 4 ? 0x7030D0 : 0xC080FF);
+                    }
+                }
             }
-        } else if (type == 2) {
-            alpha = 210;
-            for (int i = 0; i < 6; i++) {
-                float a = time * .08f + i * MathHelper.TAU / 6;
-                box(12 * MathHelper.cos(a) - 1, 10 + 7 * MathHelper.sin(time * .1f + i), 12 * MathHelper.sin(a) - 1,
-                        2, 2, 2, i % 2 == 0 ? 0x50F0FF : 0xFF60D0, GLOW);
+            case 2 -> { // elétrica: raios quebrados
+                for (int i = 0; i < n; i++) {
+                    java.util.Random r = new java.util.Random(i * 91L + (long) (t * .35f));
+                    float a = r.nextFloat() * MathHelper.TAU, y = r.nextFloat() * 28 - 6;
+                    float px = 9 * MathHelper.cos(a), pz = 9 * MathHelper.sin(a);
+                    for (int k = 0; k < 5; k++) {
+                        a += (r.nextFloat() - .5f);
+                        float nx = (7 + r.nextFloat() * 5) * MathHelper.cos(a), nz = (7 + r.nextFloat() * 5) * MathHelper.sin(a);
+                        float ny = y + r.nextFloat() * 5 - 1;
+                        seg(px, y, pz, nx, ny, nz, .25f, k % 2 == 0 ? 0xFFFFFF : 0x50C0FF);
+                        px = nx;
+                        y = ny;
+                        pz = nz;
+                    }
+                }
             }
-        } else if (type == 3) {
-            alpha = 40;
-            box(-9, -30, -9, 18, 54, 18, 0xFFF0A0, GLOW);
-        } else {
-            alpha = 220;
-            for (int i = 0; i < 12; i++) {
-                float a = time * .03f + i * MathHelper.TAU / 12;
-                box(14 * MathHelper.cos(a) - 1, 23.4f, 14 * MathHelper.sin(a) - 1, 2, .4f, 2, 0xC080FF, GLOW);
+            case 3 -> { // demoníaca: espinhos no chão
+                ring(0, 23.5f, 10, .3f, 1, 36, 0x8A0010, GLOW);
+                for (int i = 0; i < n * 2; i++) {
+                    float a = i * MathHelper.TAU / (n * 2) - t * .02f, h = 6 + 5 * Math.abs(MathHelper.sin(t * .1f + i * 1.7f));
+                    gem(12 * MathHelper.cos(a), 24 - h / 2, 12 * MathHelper.sin(a), 1.2f, h / 2, i % 2 == 0 ? 0xE01020 : 0x500008);
+                }
             }
-            ring(0, 23.5f, 11, .3f, .8f, 36, 0x7030D0, GLOW);
+            case 4 -> { // angelical: dois halos e penas caindo
+                ring(0, -13, 6, .6f, 1.1f, 30, 0xFFF0A0, GLOW);
+                ring(0, 22, 12, .4f, .9f, 40, 0xFFFFFF, GLOW);
+                for (int i = 0; i < n; i++) {
+                    float a = i * 2.4f + t * .02f, y = (t * .25f + i * 5.3f) % 36 - 12;
+                    float px = 11 * MathHelper.cos(a), pz = 11 * MathHelper.sin(a);
+                    seg(px, y, pz, px + 1.5f, y + 3, pz, .6f, 0xFFFFFF);
+                }
+            }
+            case 5 -> { // cósmica: órbitas inclinadas com planetas
+                for (int k = 0; k < 3; k++) {
+                    stack.push();
+                    stack.translate(0, 9, 0);
+                    stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(k * 60 + t));
+                    stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(25 + k * 15));
+                    alpha = 170;
+                    ring(0, 0, 13 + k, .25f, .5f, 44, 0x6A50FF, GLOW);
+                    alpha = 255;
+                    float a = t * .12f + k * 2;
+                    gem((13 + k) * MathHelper.cos(a), 0, (13 + k) * MathHelper.sin(a), 1.4f, 1.4f, k == 1 ? 0xFFC060 : 0x60E0FF);
+                    stack.pop();
+                }
+            }
+            case 6 -> { // fogo: línguas de chama
+                for (int i = 0; i < n * 2; i++) {
+                    float a = i * MathHelper.TAU / (n * 2), h = 10 + 7 * MathHelper.sin(t * .4f + i * 2.3f);
+                    float px = 9 * MathHelper.cos(a), pz = 9 * MathHelper.sin(a), sway = MathHelper.sin(t * .3f + i);
+                    alpha = 180;
+                    quad(px - 2, 24, pz, px + 2, 24, pz, px + sway, 24 - h, pz, px + sway, 24 - h, pz, 0xFF5010, GLOW);
+                    quad(px - 1, 24, pz * 1.02f, px + 1, 24, pz * 1.02f, px + sway, 24 - h * .6f, pz, px + sway, 24 - h * .6f, pz, 0xFFE040, GLOW);
+                }
+            }
+            case 7 -> { // sombras: massas escuras subindo
+                for (int i = 0; i < n * 3; i++) {
+                    float rise = (t * .015f + i * .137f) % 1f, a = i * 2.4f + t * .03f, size = 2 + 3 * rise;
+                    alpha = (int) (170 * (1 - rise));
+                    gem(10 * MathHelper.cos(a), 24 - rise * 32, 10 * MathHelper.sin(a), size, size, 0x100818);
+                }
+            }
+            case 8 -> { // cristais flutuantes
+                for (int i = 0; i < n; i++) {
+                    float a = i * MathHelper.TAU / n + t * .05f;
+                    alpha = 220;
+                    gem(13 * MathHelper.cos(a), 10 + 8 * MathHelper.sin(t * .08f + i * 1.9f), 13 * MathHelper.sin(a),
+                            1.6f, 3.2f, i % 2 == 0 ? 0x70F0FF : 0xD080FF);
+                }
+            }
+            case 9 -> { // holográfica: anéis de varredura e colunas
+                for (int k = 0; k < 4; k++) {
+                    float y = 24 - ((t * .5f + k * 9) % 36);
+                    alpha = 150;
+                    ring(0, y, 11, .25f, .5f, 40, 0x40FFE0, GLOW);
+                }
+                alpha = 90;
+                for (int i = 0; i < n; i++) {
+                    float a = i * MathHelper.TAU / n - t * .04f;
+                    seg(11 * MathHelper.cos(a), 24, 11 * MathHelper.sin(a), 11 * MathHelper.cos(a), -12, 11 * MathHelper.sin(a), .15f, 0x40FFE0);
+                }
+            }
+            default -> { // plasma: hélices entrelaçadas
+                for (int k = 0; k < 3; k++) {
+                    for (int i = 0; i < 40; i++) {
+                        float a = i * .35f - t * .15f + k * MathHelper.TAU / 3, b = a + .35f;
+                        alpha = 240 - i * 4;
+                        seg(10 * MathHelper.cos(a), 24 - i * .9f, 10 * MathHelper.sin(a),
+                                10 * MathHelper.cos(b), 23.1f - i * .9f, 10 * MathHelper.sin(b), .55f,
+                                k == 0 ? 0xFF40C0 : k == 1 ? 0x9040FF : 0x40A0FF);
+                    }
+                }
+            }
         }
         stack.pop();
     }
@@ -383,7 +530,9 @@ public class CosmeticFeature extends FeatureRenderer<AbstractClientPlayerEntity,
     private void vertex(float x, float y, float z, int c, int l) {
         Matrix4f m = stack.peek().getPositionMatrix();
         Matrix3f n = stack.peek().getNormalMatrix();
-        out.vertex(m, x, y, z).color(c >> 16 & 255, c >> 8 & 255, c & 255, alpha).texture(.5f, .5f)
-                .overlay(OverlayTexture.DEFAULT_UV).light(l).normal(n, 0, -1, 0).next();
+        int color = recolor(c);
+        out.vertex(m, x, y, z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (alpha * style.alpha))
+                .texture(.5f, .5f).overlay(OverlayTexture.DEFAULT_UV).light(style.glow ? GLOW : l)
+                .normal(n, 0, -1, 0).next();
     }
 }

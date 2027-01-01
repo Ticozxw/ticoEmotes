@@ -27,6 +27,11 @@ public class PvpScreen extends Screen {
         for (int i = 0; i < PAGES.length; i++) {
             int index = i;
             button((page == i ? "§d" : "") + PAGES[i], width / 2 - 152 + i * 61, 28, 60, () -> {
+                if (index == 1) {
+                    CosmeticsScreen.openPage(7);
+                    client.setScreen(new CosmeticsScreen());
+                    return;
+                }
                 page = index;
                 clearAndInit();
             });
@@ -34,6 +39,19 @@ public class PvpScreen extends Screen {
         button("§bCosmetics", width / 2 + 92, height - 24, 60, () -> client.setScreen(new CosmeticsScreen()));
         if (page == 0 && cfg.trail > 0) {
             button("§dPersonalizar", width / 2 - 152, height - 24, 76, () -> client.setScreen(new TrailScreen()));
+        }
+        int effect = page == 3 ? cfg.kill : page == 2 ? cfg.hit : 0;
+        if (effect > 0) {
+            int category = page == 3 ? 8 : 9;
+            String label = (page == 3 ? Pvp.KILLS : Pvp.HITS)[effect];
+            button("§dEditar", width / 2 - 152, height - 24, 36,
+                    () -> client.setScreen(new StyleScreen(category, effect, label)));
+            button("Testar", width / 2 - 114, height - 24, 40, () -> {
+                if (client.player == null) return;
+                net.minecraft.util.math.Vec3d look = client.player.getRotationVector();
+                Effects.spawn(category == 8, effect, client.player.getPos().add(look.x * 4, 0, look.z * 4));
+                client.setScreen(null);
+            });
         }
         String[] items = switch (page) {
             case 0 -> Pvp.TRAILS;

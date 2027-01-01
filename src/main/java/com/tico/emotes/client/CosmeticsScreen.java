@@ -10,6 +10,10 @@ public class CosmeticsScreen extends Screen {
     private static final String[] PAGES = {"Asas", "Chapéus", "Capas", "Pets", "Mãos", "Espada", "Cópias", "Aura 3D", "Andar"};
     private static int page;
 
+    public static void openPage(int p) {
+        page = p;
+    }
+
     public CosmeticsScreen() {
         super(Text.literal("Cosmetics"));
     }
@@ -68,6 +72,11 @@ public class CosmeticsScreen extends Screen {
                 cfg.save();
                 clearAndInit();
             });
+        }
+        if (page < 8 && selected > 0) {
+            String label = items[selected];
+            button("§dPersonalizar", width / 2 - 142, height - 24, 96,
+                    () -> client.setScreen(new StyleScreen(page, selected, label)));
         }
         button(cfg.showCosmetics ? "Cosméticos: ligados" : "Cosméticos: ocultos", width / 2 - 30, height - 24, 92, () -> {
             cfg.showCosmetics = !cfg.showCosmetics;

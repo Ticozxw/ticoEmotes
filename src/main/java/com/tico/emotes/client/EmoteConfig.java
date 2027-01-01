@@ -13,6 +13,8 @@ public class EmoteConfig {
     public float volume = 1.0f;
     public boolean thirdPerson = true;
     public String sky = "NORMAL";
+    public java.util.Map<String, ItemStyle> styles = new java.util.HashMap<>();
+    public java.util.Map<String, String> presets = new java.util.HashMap<>();
     public java.util.Map<String, TrailStyle> trails = new java.util.HashMap<>();
     public int trail = 0, aura = 0, hit = 0, kill = 0;
     public int hud = 0;
@@ -50,6 +52,8 @@ public class EmoteConfig {
             }
             if (instance.trails == null) instance.trails = new java.util.HashMap<>();
             if (instance.trail >= Pvp.TRAILS.length) instance.trail = 0;
+            if (instance.styles == null) instance.styles = new java.util.HashMap<>();
+            if (instance.presets == null) instance.presets = new java.util.HashMap<>();
             instance.quality = Math.max(1, Math.min(3, instance.quality));
         } catch (IOException | RuntimeException e) {
             instance = new EmoteConfig();
