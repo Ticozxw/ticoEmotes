@@ -23,7 +23,7 @@ public final class Pvp {
             "Magia", "Fogo", "Crítico"};
     public static final String[] KILLS = {"Desligado", "Raio", "Explosão", "Buraco Negro", "Meteoro", "Dragão",
             "Corações", "Almas", "Fogos", "Tornado", "Confete", "Ender", "Totem", "Sangue", "Arco-íris"};
-    public static final String[] HUD = {"FPS", "CPS", "Ping", "Coordenadas", "Teclas", "Combo", "Sprint", "Armadura"};
+    public static final String[] HUD = {"FPS", "CPS", "Ping", "Coordenadas", "Teclas", "Combo", "Sprint", "Armadura", "Dano"};
 
     private static final List<Long> LEFT = new ArrayList<>();
     private static final List<Long> RIGHT = new ArrayList<>();
@@ -31,6 +31,8 @@ public final class Pvp {
     private static PlayerEntity target;
     private static boolean pending;
     private static int combo;
+    private static float healthBefore, damage;
+    private static long damageAt;
 
     public static void register() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
@@ -38,6 +40,7 @@ public final class Pvp {
                     && entity instanceof PlayerEntity other && other.hurtTime == 0) {
                 if (target != other) combo = 0;
                 target = other;
+                healthBefore = other.getHealth();
                 attackTick = ticks;
                 pending = true;
             }
@@ -70,6 +73,11 @@ public final class Pvp {
                 pending = false;
                 hitTick = ticks;
                 combo++;
+                float lost = healthBefore - target.getHealth();
+                if (lost > 0) { // alguns servidores escondem a vida; aí nada aparece
+                    damage = lost;
+                    damageAt = System.currentTimeMillis();
+                }
                 Effects.spawn(false, cfg.hit, target.getPos());
             } else if (ticks - attackTick > 12) {
                 pending = false;
@@ -87,29 +95,31 @@ public final class Pvp {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c.player == null || c.options.hudHidden || c.options.debugEnabled) return;
         EmoteConfig cfg = EmoteConfig.get();
-        List<String> lines = new ArrayList<>();
-        if (on(cfg, 0)) lines.add("FPS: " + c.getCurrentFps());
-        if (on(cfg, 1)) lines.add("CPS: " + LEFT.size() + " | " + RIGHT.size());
+        int width = ctx.getScaledWindowWidth();
+        float[] y = {4, 4, 4}; // próxima linha à esquerda, no centro e à direita
+        if (on(cfg, 0)) line(ctx, y, width, "FPS: " + c.getCurrentFps(), FontStyle.FPS);
+        if (on(cfg, 1)) line(ctx, y, width, "CPS: " + LEFT.size() + " | " + RIGHT.size(), FontStyle.CPS);
         if (on(cfg, 2) && c.getNetworkHandler() != null) {
             PlayerListEntry entry = c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
-            if (entry != null) lines.add("Ping: " + entry.getLatency() + " ms");
+            if (entry != null) line(ctx, y, width, "Ping: " + entry.getLatency() + " ms", FontStyle.PING);
         }
-        if (on(cfg, 3)) lines.add("XYZ: " + c.player.getBlockX() + " " + c.player.getBlockY() + " " + c.player.getBlockZ());
-        if (on(cfg, 5) && combo > 1) lines.add("Combo: " + combo);
-        if (on(cfg, 6)) lines.add(c.player.isSprinting() ? "Sprint: sim" : "Sprint: não");
-        int y = 4;
-        for (String line : lines) {
-            ctx.fill(2, y - 2, c.textRenderer.getWidth(line) + 8, y + 9, 0x90140A22);
-            ctx.drawTextWithShadow(c.textRenderer, line, 5, y, 0xFFD9B8FF);
-            y += 12;
+        if (on(cfg, 3)) line(ctx, y, width, "XYZ: " + c.player.getBlockX() + " " + c.player.getBlockY() + " "
+                + c.player.getBlockZ(), FontStyle.INFO);
+        if (on(cfg, 5) && combo > 1) line(ctx, y, width, "Combo: " + combo, FontStyle.COMBO);
+        if (on(cfg, 6)) line(ctx, y, width, c.player.isSprinting() ? "Sprint: sim" : "Sprint: não", FontStyle.INFO);
+        long age = System.currentTimeMillis() - damageAt;
+        if (on(cfg, 8) && age < 900) {
+            CustomText.centered(ctx, String.format("-%.1f", damage), width / 2f + 24,
+                    ctx.getScaledWindowHeight() / 2f - 10 - age / 60f, FontStyle.DAMAGE);
         }
+        int keysY = (int) y[0] + 2;
         if (on(cfg, 4)) {
-            key(ctx, c, "W", 23, y, 19, c.options.forwardKey.isPressed());
-            key(ctx, c, "A", 3, y + 20, 19, c.options.leftKey.isPressed());
-            key(ctx, c, "S", 23, y + 20, 19, c.options.backKey.isPressed());
-            key(ctx, c, "D", 43, y + 20, 19, c.options.rightKey.isPressed());
-            key(ctx, c, "Shift", 3, y + 40, 29, c.options.sneakKey.isPressed());
-            key(ctx, c, "Espaço", 33, y + 40, 39, c.options.jumpKey.isPressed());
+            key(ctx, c, "W", 23, keysY, 19, c.options.forwardKey.isPressed());
+            key(ctx, c, "A", 3, keysY + 20, 19, c.options.leftKey.isPressed());
+            key(ctx, c, "S", 23, keysY + 20, 19, c.options.backKey.isPressed());
+            key(ctx, c, "D", 43, keysY + 20, 19, c.options.rightKey.isPressed());
+            key(ctx, c, "Shift", 3, keysY + 40, 29, c.options.sneakKey.isPressed());
+            key(ctx, c, "Espaço", 33, keysY + 40, 39, c.options.jumpKey.isPressed());
         }
         if (on(cfg, 7)) {
             int x = ctx.getScaledWindowWidth() - 20, ay = ctx.getScaledWindowHeight() / 2 - 36;
@@ -125,12 +135,19 @@ public final class Pvp {
         }
     }
 
+    private static void line(DrawContext ctx, float[] y, int screen, String text, int element) {
+        FontStyle style = FontStyle.of(element);
+        float x = style.align == 0 ? 5 : style.align == 1 ? screen / 2f : screen - 5;
+        CustomText.draw(ctx, text, x, y[style.align], style);
+        y[style.align] += CustomText.height(style) + 2;
+    }
+
     private static boolean on(EmoteConfig cfg, int i) {
         return (cfg.hud & 1 << i) != 0;
     }
 
     private static void key(DrawContext ctx, MinecraftClient c, String text, int x, int y, int w, boolean down) {
         ctx.fill(x, y, x + w, y + 19, down ? 0xD09D4DFF : 0x90140A22);
-        ctx.drawCenteredTextWithShadow(c.textRenderer, text, x + w / 2, y + 6, 0xFFFFFFFF);
+        CustomText.centered(ctx, text, x + w / 2f, y + 5, FontStyle.KEYS);
     }
 }

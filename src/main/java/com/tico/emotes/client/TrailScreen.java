@@ -55,7 +55,7 @@ public class TrailScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(width / 2 - 110, 20, width / 2 + 110, 222, 0xD0140A22);
         ctx.drawBorder(width / 2 - 110, 20, 220, 202, 0xFF9D4DFF);
-        ctx.drawCenteredTextWithShadow(textRenderer, Pvp.TRAILS[type], width / 2, 28, 0xFFD9B8FF);
+        CustomText.centered(ctx, Pvp.TRAILS[type], width / 2f, 28, FontStyle.MENU);
         TrailStyle s = TrailStyle.of(type);
         for (int x = 0; x < 200; x += 4) { // amostra das cores
             float hue = s.hue1 + (s.hue2 - s.hue1) * x / 200f;

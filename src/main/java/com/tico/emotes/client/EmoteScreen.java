@@ -40,7 +40,7 @@ public class EmoteScreen extends Screen {
         ctx.getMatrices().scale(scale, scale, 1);
         ctx.getMatrices().translate(-width / 2f, -height / 2f, 0);
 
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, cardY(0) - 16, 0xFFFFFFFF);
+        CustomText.centered(ctx, title.getString(), width / 2f, cardY(0) - 16, FontStyle.MENU);
         for (Emote e : Emote.values()) {
             int i = e.ordinal(), x = cardX(i), y = cardY(i);
             boolean hover = inside(mouseX, mouseY, x, y, W, H);
@@ -49,7 +49,7 @@ public class EmoteScreen extends Screen {
             // Prévia: boneco parado; dança quando o mouse passa por cima.
             float t = hover ? (now - openedAt) / 50f : 5f;
             drawFigure(ctx, Pose.of(e, t), x + W / 2, y + 40, e.color);
-            ctx.drawCenteredTextWithShadow(textRenderer, e.title, x + W / 2, y + H - 13, 0xFFFFFFFF);
+            CustomText.centered(ctx, e.title, x + W / 2f, y + H - 13, FontStyle.MENU);
         }
         int bx = width / 2 - 40;
         boolean hoverStop = inside(mouseX, mouseY, bx, stopY(), 80, 18);

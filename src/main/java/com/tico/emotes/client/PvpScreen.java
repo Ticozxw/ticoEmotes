@@ -26,7 +26,7 @@ public class PvpScreen extends Screen {
         button("§d§lPvP", width / 2 + 42, 6, 80, () -> { });
         for (int i = 0; i < PAGES.length; i++) {
             int index = i;
-            button((page == i ? "§d" : "") + PAGES[i], width / 2 - 152 + i * 61, 28, 60, () -> {
+            button((page == i ? "§d" : "") + PAGES[i], width / 2 - 152 + i * 51, 28, 50, () -> {
                 if (index == 1) {
                     CosmeticsScreen.openPage(7);
                     client.setScreen(new CosmeticsScreen());
@@ -53,6 +53,7 @@ public class PvpScreen extends Screen {
                 client.setScreen(null);
             });
         }
+        button("§dFontes", width / 2 + 104, 28, 50, () -> client.setScreen(new FontScreen()));
         String[] items = switch (page) {
             case 0 -> Pvp.TRAILS;
             case 1 -> Pvp.AURAS;

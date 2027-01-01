@@ -172,7 +172,7 @@ public class StyleScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(width / 2 - 158, 2, width / 2 + 158, height - 2, 0xC0140A22);
         ctx.drawBorder(width / 2 - 158, 2, 316, height - 4, 0xFF9D4DFF);
-        ctx.drawCenteredTextWithShadow(textRenderer, name, width / 2, 8, 0xFFD9B8FF);
+        CustomText.centered(ctx, name, width / 2f, 8, FontStyle.MENU);
         if (client.player != null) {
             int x = width / 2 - 94, y = height / 2 + 55;
             InventoryScreen.drawEntity(ctx, x, y, 50, x - mouseX, y - 80 - mouseY, client.player);
