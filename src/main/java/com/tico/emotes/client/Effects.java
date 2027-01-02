@@ -254,4 +254,38 @@ public final class Effects {
                         Math.max(0f, Math.min(1f, alpha)))
                 .next();
     }
+
+    /** Exemplo em repetição dentro do menu. */
+    public static void preview(net.minecraft.client.gui.DrawContext ctx, boolean kill, int type, int cx, int cy, int size) {
+        if (type <= 0) return;
+        ItemStyle style = ItemStyle.of(kill ? 8 : 9, type);
+        long period = kill ? 2200 : 900;
+        long now = System.currentTimeMillis();
+        long start = now - now % period;
+        float duration = (kill ? 1800f : 450f) / Math.max(.2f, style.speed);
+        float progress = (now - start) / duration;
+        if (progress >= 1) return;
+        camera = new Vec3d(0, 1, 40);
+        ctx.draw();
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(cx, cy, 300);
+        float k = size / (kill ? 8f : 3.5f);
+        ctx.getMatrices().scale(k, -k, 1);
+        ctx.getMatrices().multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(18));
+        ctx.getMatrices().translate(camera.x, camera.y, 0);
+        ctx.getMatrices().translate(0, 0, camera.z);
+        matrix = ctx.getMatrices().peek().getPositionMatrix();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        buffer = Tessellator.getInstance().getBuffer();
+        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        draw(new Fx(kill, type, new Vec3d(0, -1, 0), start, style, null), progress);
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
+        ctx.getMatrices().pop();
+    }
 }

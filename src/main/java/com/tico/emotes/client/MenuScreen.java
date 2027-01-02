@@ -15,15 +15,23 @@ import java.util.List;
 
 /** Menu único, no estilo de cliente: barra lateral, filtros, busca e cartões. */
 public class MenuScreen extends Screen {
-    private record Card(String title, Item icon, boolean active, Runnable click, Runnable gear) {}
+    private interface Preview {
+        void draw(DrawContext ctx, int x, int y, int w, int h);
+    }
 
-    private static final String[] SECTIONS = {"Módulos", "Cosméticos", "Emotes", "Céu", "Fontes", "Otimização", "Ajustes"};
+    private record Card(String title, Item icon, boolean active, Runnable click, Runnable gear, Preview preview) {
+        Card(String title, Item icon, boolean active, Runnable click, Runnable gear) {
+            this(title, icon, active, click, gear, null);
+        }
+    }
+
+    private static final String[] SECTIONS = {"Módulos", "Cosméticos", "Emotes", "Céu", "Fontes", "Otimização", "Ajustes", "Editar HUD"};
     private static final Item[] SECTION_ICONS = {Items.COMPARATOR, Items.LEATHER_CHESTPLATE, Items.JUKEBOX,
-            Items.ENDER_EYE, Items.WRITABLE_BOOK, Items.SUGAR, Items.REDSTONE};
+            Items.ENDER_EYE, Items.WRITABLE_BOOK, Items.SUGAR, Items.REDSTONE, Items.ITEM_FRAME};
     private static final String[][] FILTERS = {
             {"HUD", "Trails", "Hit", "Kill"},
             {"Asas", "Chapéus", "Capas", "Pets", "Mãos", "Espada", "Cópias", "Auras", "Andar"},
-            {}, {}, {}, {}, {}};
+            {}, {}, {}, {}, {}, {}};
     private static final Item[] HUD_ICONS = {Items.CLOCK, Items.STONE_BUTTON, Items.REPEATER, Items.COMPASS,
             Items.OAK_BUTTON, Items.BLAZE_ROD, Items.FEATHER, Items.IRON_CHESTPLATE, Items.REDSTONE};
     private static final Item[] COSMETIC_ICONS = {Items.ELYTRA, Items.GOLDEN_HELMET, Items.RED_BANNER, Items.BONE,
@@ -42,7 +50,7 @@ public class MenuScreen extends Screen {
     @Override
     protected void init() {
         CustomText.library(); // garante as fontes que vêm no mod
-        pw = Math.min(470, width - 8);
+        pw = Math.min(600, width - 8);
         ph = Math.min(290, height - 8);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
@@ -76,7 +84,11 @@ public class MenuScreen extends Screen {
                     if (filter == 1) client.setScreen(new TrailScreen());
                     else client.setScreen(new StyleScreen(filter == 3 ? 8 : 9, n, names[n]));
                 };
-                list.add(new Card(names[i], icon, selected == i, click, gear));
+                int kind = filter;
+                list.add(new Card(names[i], icon, selected == i, click, gear, (ctx, x, y, w, h) -> {
+                    if (kind == 1) TrailRenderer.preview(ctx, n, x + w / 2, y + h / 2, w);
+                    else Effects.preview(ctx, kind == 3, n, x + w / 2, y + h / 2, w);
+                }));
             }
         } else if (section == 1) {
             String[][] all = {CosmeticFeature.WINGS, CosmeticFeature.HATS, CosmeticFeature.CAPES, CosmeticFeature.PETS,
@@ -91,7 +103,19 @@ public class MenuScreen extends Screen {
                     click.run();
                     client.setScreen(new StyleScreen(filter, n, name));
                 };
-                list.add(new Card(name, COSMETIC_ICONS[filter], selected[filter] == i, click, gear));
+                int slot = filter;
+                list.add(new Card(name, COSMETIC_ICONS[filter], selected[filter] == i, click, gear, (ctx, x, y, w, h) -> {
+                    // Mostra o personagem com o item, sem precisar equipar.
+                    if (client.player == null) return;
+                    int[] now = {cfg.wings, cfg.hat, cfg.cape, cfg.pet, cfg.hand, cfg.swing, cfg.ghost, cfg.aura3d, cfg.walk};
+                    boolean shown = cfg.showCosmetics;
+                    equip(cfg, slot, n);
+                    cfg.showCosmetics = true;
+                    float turn = (float) Math.sin(System.currentTimeMillis() / 900.0) * 60;
+                    InventoryScreen.drawEntity(ctx, x + w / 2, y + h - 14, Math.min(48, h / 3), turn, -20, client.player);
+                    equip(cfg, slot, now[slot]);
+                    cfg.showCosmetics = shown;
+                }));
             }
         } else if (section == 2) {
             Item[] icons = {Items.GOLD_INGOT, Items.PINK_DYE, Items.ORANGE_BANNER};
@@ -99,7 +123,8 @@ public class MenuScreen extends Screen {
                 list.add(new Card(e.title, icons[e.ordinal() % icons.length], false, () -> {
                     ClientEmotes.request(e.ordinal());
                     close();
-                }, null));
+                }, null, (ctx, x, y, w, h) -> figure(ctx, Pose.of(e, (System.currentTimeMillis() % 1_000_000) / 50f),
+                        x + w / 2, y + h / 2, 0xFF000000 | e.color)));
             }
             list.add(new Card("Parar emote", Items.BARRIER, false, () -> {
                 ClientEmotes.request(-1);
@@ -107,7 +132,11 @@ public class MenuScreen extends Screen {
             }, null));
         } else if (section == 3) {
             for (Sky sky : Sky.values()) {
-                list.add(new Card(sky.title, Items.ENDER_EYE, Sky.current() == sky, () -> cfg.sky = sky.name(), null));
+                list.add(new Card(sky.title, Items.ENDER_EYE, Sky.current() == sky, () -> cfg.sky = sky.name(), null,
+                        (ctx, x, y, w, h) -> {
+                            ctx.fillGradient(x + 8, y + 10, x + w - 8, y + h / 2, 0xFF000000 | sky.top, 0xFF000000 | sky.horizon);
+                            ctx.fillGradient(x + 8, y + h / 2, x + w - 8, y + h - 20, 0xFF000000 | sky.horizon, 0xFF000000 | sky.bottom);
+                        }));
             }
         } else if (section == 5) {
             list.add(new Card("FPS minimizado", Items.CLOCK, cfg.optBackground,
@@ -125,6 +154,15 @@ public class MenuScreen extends Screen {
                     () -> cfg.optDecor = next(cfg.optDecor), null));
             list.add(new Card("Baús " + distance(cfg.optBlocks), Items.CHEST, cfg.optBlocks > 0,
                     () -> cfg.optBlocks = next(cfg.optBlocks), null));
+        } else if (section == 4) {
+            list.add(new Card("Minecraft", Items.GRASS_BLOCK, cfg.universalFont.isEmpty(), () -> UniversalFont.apply(""), null));
+            for (String font : CustomText.library()) {
+                String title = font.substring(0, font.lastIndexOf('.'));
+                list.add(new Card(title, Items.WRITABLE_BOOK, cfg.universalFont.equals(font),
+                        () -> UniversalFont.apply(font), null));
+            }
+            list.add(new Card("Importar fonte", Items.HOPPER, false, () -> client.setScreen(new FontScreen(FontStyle.MENU)), null));
+            list.add(new Card("Por elemento", Items.NAME_TAG, false, () -> client.setScreen(new FontScreen(FontStyle.FPS)), null));
         } else {
             list.add(new Card("Aparência", Items.PAINTING, false, () -> client.setScreen(new ThemeScreen()), null));
             list.add(new Card("Meus cosméticos", Items.LEATHER_HELMET, cfg.showCosmetics,
@@ -161,6 +199,32 @@ public class MenuScreen extends Screen {
         }
     }
 
+    /** Boneco de palito que executa o emote. */
+    private static void figure(DrawContext ctx, Pose p, int cx, int cy, int color) {
+        int x = cx + Math.round(p.x * 30), y = cy - Math.round(p.y * 40);
+        int neck = y - 22, hip = y + 8;
+        ctx.fill(x - 7, neck - 16, x + 7, neck - 2, color);
+        stroke(ctx, x, neck, x, hip, color);
+        limb(ctx, x - 3, neck + 3, p.raRoll, p.raPitch, -1, color);
+        limb(ctx, x + 3, neck + 3, p.laRoll, p.laPitch, 1, color);
+        limb(ctx, x - 3, hip, p.rlRoll, p.rlPitch, -1, color);
+        limb(ctx, x + 3, hip, p.llRoll, p.llPitch, 1, color);
+    }
+
+    private static void limb(DrawContext ctx, int x, int y, float roll, float pitch, int side, int color) {
+        double ex = -Math.sin(roll) * 25 + side * Math.abs(Math.sin(pitch)) * 6;
+        double ey = Math.cos(roll) * Math.cos(pitch) * 25;
+        stroke(ctx, x, y, x + (int) Math.round(ex), y + (int) Math.round(ey), color);
+    }
+
+    private static void stroke(DrawContext ctx, int x0, int y0, int x1, int y1, int color) {
+        int steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+        for (int i = 0; i <= steps; i++) {
+            int x = x0 + (x1 - x0) * i / steps, y = y0 + (y1 - y0) * i / steps;
+            ctx.fill(x - 1, y - 1, x + 2, y + 2, color);
+        }
+    }
+
     private static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
         ctx.fill(x + 4, y, x + w - 4, y + 1, color);
         ctx.fill(x + 2, y + 1, x + w - 2, y + 2, color);
@@ -187,8 +251,12 @@ public class MenuScreen extends Screen {
         return EmoteConfig.get().compact ? 34 : 44;
     }
 
+    private int previewWidth() {
+        return pw >= 470 && (section <= 3) ? 132 : 0;
+    }
+
     private int columns() {
-        return Math.max(1, (pw - 104) / (cardW() + 4));
+        return Math.max(1, (pw - 104 - previewWidth()) / (cardW() + 4));
     }
 
     /** Posição de cada filtro; quebra de linha quando não cabe. */
@@ -197,7 +265,7 @@ public class MenuScreen extends Screen {
         int x = px + 100, y = py + 34;
         for (String name : FILTERS[section]) {
             int w = textRenderer.getWidth(name) + 14;
-            if (x + w > px + pw - 8) {
+            if (x + w > px + pw - 8 - previewWidth()) {
                 x = px + 100;
                 y += 17;
             }
@@ -232,17 +300,13 @@ public class MenuScreen extends Screen {
         ctx.fill(px + 14, py + 24, px + 80, py + 25, Theme.accent());
 
         for (int i = 0; i < SECTIONS.length; i++) {
-            int y = py + 30 + i * 22;
-            boolean hover = over(mouseX, mouseY, px + 8, y, 80, 20);
-            if (section == i || hover) round(ctx, px + 8, y, 80, 20, section == i ? Theme.tint(.55f) : Theme.surface(.09f));
+            int y = py + 30 + i * 21;
+            boolean hover = over(mouseX, mouseY, px + 8, y, 80, 19);
+            if (section == i || hover) round(ctx, px + 8, y, 80, 19, section == i ? Theme.tint(.55f) : Theme.surface(.09f));
             if (section == i) ctx.fill(px + 8, y + 4, px + 10, y + 16, Theme.accent());
             ctx.drawItem(new ItemStack(SECTION_ICONS[i]), px + 11, y + 2);
             label(ctx, SECTIONS[i], px + 31, y + 6);
         }
-        if (section == 1 && client.player != null && ph >= 240) {
-            InventoryScreen.drawEntity(ctx, px + 48, py + ph - 12, 36, px + 48 - mouseX, py + ph - 70 - mouseY, client.player);
-        }
-
         label(ctx, SECTIONS[section], px + 100, py + 14);
         List<int[]> chips = chips();
         for (int i = 0; i < chips.size(); i++) {
@@ -285,6 +349,24 @@ public class MenuScreen extends Screen {
             }
         }
         ctx.getMatrices().pop();
+        int side = previewWidth();
+        if (side > 0) {
+            int x = px + pw - side - 4, y = py + 34, h = ph - 40;
+            round(ctx, x, y, side, h, Theme.surface(.03f));
+            Card shown = null;
+            for (int i = scroll * cols; i < Math.min(cards.size(), (scroll + visibleRows()) * cols); i++) {
+                Card card = cards.get(i);
+                int cardX = px + 100 + (i % cols) * cardW(), cardY = top + (i / cols - scroll) * (ch + 4);
+                if (card.preview() != null && over(mouseX, mouseY, cardX, cardY, cw, ch)) shown = card;
+            }
+            if (shown == null) shown = cards.stream().filter(c -> c.active() && c.preview() != null).findFirst().orElse(null);
+            if (shown != null) {
+                shown.preview().draw(ctx, x, y, side, h);
+                ctx.drawCenteredTextWithShadow(textRenderer, shown.title(), x + side / 2, y + h - 11, 0xFFFFFFFF);
+            } else {
+                ctx.drawCenteredTextWithShadow(textRenderer, "Passe o mouse", x + side / 2, y + h / 2, 0xFF8A82A0);
+            }
+        }
         if (search.getText().isEmpty() && !search.isFocused()) {
             ctx.drawText(textRenderer, "Buscar...", px + pw - 113, py + 14, 0xFF77708A, false);
         }
@@ -295,9 +377,9 @@ public class MenuScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         for (int i = 0; i < SECTIONS.length; i++) {
-            if (over(mx, my, px + 8, py + 30 + i * 22, 80, 20)) {
-                if (i == 4) {
-                    client.setScreen(new FontScreen(FontStyle.MENU));
+            if (over(mx, my, px + 8, py + 30 + i * 21, 80, 19)) {
+                if (i == 7) {
+                    client.setScreen(new HudEditorScreen());
                     return true;
                 }
                 section = i;

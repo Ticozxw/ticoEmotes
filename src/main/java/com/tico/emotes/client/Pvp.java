@@ -93,53 +93,83 @@ public final class Pvp {
 
     private static void hud(DrawContext ctx) {
         MinecraftClient c = MinecraftClient.getInstance();
-        if (c.player == null || c.options.hudHidden || c.options.debugEnabled) return;
+        if (c.player == null || c.options.hudHidden || c.options.debugEnabled
+                || c.currentScreen instanceof HudEditorScreen) return;
         EmoteConfig cfg = EmoteConfig.get();
-        int width = ctx.getScaledWindowWidth();
-        float[] y = {4, 4, 4}; // próxima linha à esquerda, no centro e à direita
-        if (on(cfg, 0)) line(ctx, y, width, "FPS: " + c.getCurrentFps(), FontStyle.FPS);
-        if (on(cfg, 1)) line(ctx, y, width, "CPS: " + LEFT.size() + " | " + RIGHT.size(), FontStyle.CPS);
-        if (on(cfg, 2) && c.getNetworkHandler() != null) {
-            PlayerListEntry entry = c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
-            if (entry != null) line(ctx, y, width, "Ping: " + entry.getLatency() + " ms", FontStyle.PING);
-        }
-        if (on(cfg, 3)) line(ctx, y, width, "XYZ: " + c.player.getBlockX() + " " + c.player.getBlockY() + " "
-                + c.player.getBlockZ(), FontStyle.INFO);
-        if (on(cfg, 5) && combo > 1) line(ctx, y, width, "Combo: " + combo, FontStyle.COMBO);
-        if (on(cfg, 6)) line(ctx, y, width, c.player.isSprinting() ? "Sprint: sim" : "Sprint: não", FontStyle.INFO);
-        long age = System.currentTimeMillis() - damageAt;
-        if (on(cfg, 8) && age < 900) {
-            CustomText.centered(ctx, String.format("-%.1f", damage), width / 2f + 24,
-                    ctx.getScaledWindowHeight() / 2f - 10 - age / 60f, FontStyle.DAMAGE);
-        }
-        int keysY = (int) y[0] + 2;
-        if (on(cfg, 4)) {
-            key(ctx, c, "W", 23, keysY, 19, c.options.forwardKey.isPressed());
-            key(ctx, c, "A", 3, keysY + 20, 19, c.options.leftKey.isPressed());
-            key(ctx, c, "S", 23, keysY + 20, 19, c.options.backKey.isPressed());
-            key(ctx, c, "D", 43, keysY + 20, 19, c.options.rightKey.isPressed());
-            key(ctx, c, "Shift", 3, keysY + 40, 29, c.options.sneakKey.isPressed());
-            key(ctx, c, "Espaço", 33, keysY + 40, 39, c.options.jumpKey.isPressed());
-        }
-        if (on(cfg, 7)) {
-            int x = ctx.getScaledWindowWidth() - 20, ay = ctx.getScaledWindowHeight() / 2 - 36;
-            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                    EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                ItemStack stack = c.player.getEquippedStack(slot);
-                if (!stack.isEmpty()) {
-                    ctx.drawItem(stack, x, ay);
-                    ctx.drawItemInSlot(c.textRenderer, stack, x, ay);
-                }
-                ay += 18;
-            }
+        for (int i = 0; i < HUD.length; i++) {
+            if (!on(cfg, i)) continue;
+            int[] pos = position(i, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight());
+            element(ctx, i, pos[0], pos[1], false);
         }
     }
 
-    private static void line(DrawContext ctx, float[] y, int screen, String text, int element) {
+    /** Posição escolhida pelo usuário, ou a padrão. */
+    public static int[] position(int i, int width, int height) {
+        float[] saved = EmoteConfig.get().hudPos.get(HUD[i]);
+        if (saved != null) return new int[]{Math.round(saved[0] * width), Math.round(saved[1] * height)};
+        return switch (i) {
+            case 4 -> new int[]{3, 80};
+            case 7 -> new int[]{width - 20, height / 2 - 36};
+            case 8 -> new int[]{width / 2 + 14, height / 2 - 12};
+            default -> new int[]{5, 4 + new int[]{0, 1, 2, 3, 0, 4, 5}[i] * 12};
+        };
+    }
+
+    /** Desenha um elemento e devolve {largura, altura}. Em sample usa valores de exemplo. */
+    public static int[] element(DrawContext ctx, int i, int x, int y, boolean sample) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (i == 4) {
+            key(ctx, c, "W", x + 20, y, 19, c.options.forwardKey.isPressed());
+            key(ctx, c, "A", x, y + 20, 19, c.options.leftKey.isPressed());
+            key(ctx, c, "S", x + 20, y + 20, 19, c.options.backKey.isPressed());
+            key(ctx, c, "D", x + 40, y + 20, 19, c.options.rightKey.isPressed());
+            key(ctx, c, "Shift", x, y + 40, 29, c.options.sneakKey.isPressed());
+            key(ctx, c, "Espaço", x + 30, y + 40, 39, c.options.jumpKey.isPressed());
+            return new int[]{69, 59};
+        }
+        if (i == 7) {
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            net.minecraft.item.Item[] example = {net.minecraft.item.Items.DIAMOND_HELMET, net.minecraft.item.Items.DIAMOND_CHESTPLATE,
+                    net.minecraft.item.Items.DIAMOND_LEGGINGS, net.minecraft.item.Items.DIAMOND_BOOTS};
+            for (int k = 0; k < 4; k++) {
+                ItemStack stack = c.player.getEquippedStack(slots[k]);
+                if (stack.isEmpty() && sample) stack = new ItemStack(example[k]);
+                if (!stack.isEmpty()) {
+                    ctx.drawItem(stack, x, y + k * 18);
+                    ctx.drawItemInSlot(c.textRenderer, stack, x, y + k * 18);
+                }
+            }
+            return new int[]{16, 70};
+        }
+        String text = null;
+        int element = FontStyle.INFO;
+        if (i == 0) {
+            text = "FPS: " + c.getCurrentFps();
+            element = FontStyle.FPS;
+        } else if (i == 1) {
+            text = "CPS: " + LEFT.size() + " | " + RIGHT.size();
+            element = FontStyle.CPS;
+        } else if (i == 2) {
+            PlayerListEntry entry = c.getNetworkHandler() == null ? null
+                    : c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
+            if (entry != null || sample) text = "Ping: " + (entry == null ? 0 : entry.getLatency()) + " ms";
+            element = FontStyle.PING;
+        } else if (i == 3) {
+            text = "XYZ: " + c.player.getBlockX() + " " + c.player.getBlockY() + " " + c.player.getBlockZ();
+        } else if (i == 5) {
+            if (combo > 1 || sample) text = "Combo: " + (sample ? 7 : combo);
+            element = FontStyle.COMBO;
+        } else if (i == 6) {
+            text = c.player.isSprinting() ? "Sprint: sim" : "Sprint: não";
+        } else if (i == 8) {
+            long age = System.currentTimeMillis() - damageAt;
+            if (age < 900 || sample) text = sample ? "-3.5" : String.format("-%.1f", damage);
+            element = FontStyle.DAMAGE;
+        }
         FontStyle style = FontStyle.of(element);
-        float x = style.align == 0 ? 5 : style.align == 1 ? screen / 2f : screen - 5;
-        CustomText.draw(ctx, text, x, y[style.align], style);
-        y[style.align] += CustomText.height(style) + 2;
+        if (text == null) return new int[]{0, 0};
+        CustomText.left(ctx, text, x, y, element);
+        return new int[]{(int) Math.ceil(CustomText.width(text, style)), (int) Math.ceil(CustomText.height(style))};
     }
 
     private static boolean on(EmoteConfig cfg, int i) {

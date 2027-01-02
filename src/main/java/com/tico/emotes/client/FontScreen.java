@@ -17,7 +17,6 @@ import java.util.function.Consumer;
 /** Biblioteca de fontes e editor de cada elemento. */
 public class FontScreen extends Screen {
     private static final String[] TABS = {"Fontes", "Estilo", "Cores", "Presets"};
-    private static final String[] ALIGN = {"Esquerda", "Centro", "Direita"};
     private static final String SAMPLE = "TicoClient 123";
     private static int element, tab, fontPage;
     private String message = "Arraste um .ttf ou .otf para a janela";
@@ -128,14 +127,13 @@ public class FontScreen extends Screen {
             toggle(4, "Brilho", s.glow, () -> s.glow = !s.glow);
             toggle(5, "Gradiente", s.gradient, () -> s.gradient = !s.gradient);
             toggle(6, "Animar cores", s.animate, () -> s.animate = !s.animate);
-            button("Alinhar: " + ALIGN[s.align], width / 2 + 48, 158, 106, () -> {
-                s.align = (s.align + 1) % 3;
-                clearAndInit();
-            });
         } else if (tab == 2) {
             hex(0, "Cor 1", s.color1, v -> s.color1 = v);
             hex(1, "Cor 2", s.color2, v -> s.color2 = v);
             hex(2, "Contorno", s.outlineColor, v -> s.outlineColor = v);
+            button("Paleta", width / 2 + 124, 44, 30, () -> client.setScreen(new ColorPickerScreen(this, s.color1, v -> s.color1 = v, s.alpha, v -> s.alpha = v)));
+            button("Paleta", width / 2 + 124, 66, 30, () -> client.setScreen(new ColorPickerScreen(this, s.color2, v -> s.color2 = v, null, null)));
+            button("Paleta", width / 2 + 124, 88, 30, () -> client.setScreen(new ColorPickerScreen(this, s.outlineColor, v -> s.outlineColor = v, null, null)));
         } else {
             String[] names = {"Neon Roxo", "Fogo", "Gelo", "Ouro", "Arco-íris"};
             int[][] colors = {{0xD9A0FF, 0x7020FF}, {0xFFE040, 0xFF2010}, {0xFFFFFF, 0x40B0FF}, {0xFFF6B0, 0xD89000},

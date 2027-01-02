@@ -66,11 +66,6 @@ public class StyleScreen extends Screen {
         else s.color3 = rgb;
     }
 
-    private void channel(int row, String label, int shift) {
-        slider(row, label, color() >> shift & 255, 0, 255,
-                v -> color(color() & ~(255 << shift) | Math.round(v) << shift));
-    }
-
     @Override
     protected void init() {
         ItemStyle s = style();
@@ -84,28 +79,17 @@ public class StyleScreen extends Screen {
         if (tab == 0) {
             for (int i = 0; i < 3; i++) {
                 int index = i;
-                button((colorSlot == i ? "§d" : "") + "Cor " + (i + 1), width / 2 - 30 + i * 62, 44, 60, () -> {
+                button("Paleta: cor " + (i + 1), width / 2 - 30, 44 + i * 19, 160, () -> {
                     colorSlot = index;
-                    clearAndInit();
+                    client.setScreen(new ColorPickerScreen(this, color(), this::color, s.alpha, v -> s.alpha = v));
                 });
             }
-            channel(1, "Vermelho", 16);
-            channel(2, "Verde", 8);
-            channel(3, "Azul", 0);
-            TextFieldWidget hex = new TextFieldWidget(textRenderer, width / 2 - 29, 44 + 4 * 19, 90, 16, Text.literal("Hex"));
-            hex.setMaxLength(7);
-            hex.setText(String.format("#%06X", color()));
-            hex.setChangedListener(text -> {
-                if (text.matches("#?[0-9a-fA-F]{6}")) color(Integer.parseInt(text.replace("#", ""), 16));
-            });
-            addDrawableChild(hex);
-            button("Aplicar hex", width / 2 + 64, 44 + 4 * 19, 90, this::clearAndInit);
-            button(s.custom ? "Cores: minhas" : "Cores: originais", width / 2 - 30, 44 + 5 * 19, 184, () -> {
+            button(s.custom ? "Cores: minhas" : "Cores: originais", width / 2 - 30, 103, 184, () -> {
                 s.custom = !s.custom;
                 clearAndInit();
             });
-            slider(6, "Opacidade", s.alpha, .1f, 1, v -> s.alpha = v);
-            button(s.glow ? "Brilho: ligado" : "Brilho: desligado", width / 2 - 30, 44 + 7 * 19, 184, () -> {
+            slider(4, "Opacidade", s.alpha, .1f, 1, v -> s.alpha = v);
+            button(s.glow ? "Brilho: ligado" : "Brilho: desligado", width / 2 - 30, 141, 184, () -> {
                 s.glow = !s.glow;
                 clearAndInit();
             });
@@ -177,7 +161,11 @@ public class StyleScreen extends Screen {
             int x = width / 2 - 94, y = height / 2 + 55;
             InventoryScreen.drawEntity(ctx, x, y, 50, x - mouseX, y - 80 - mouseY, client.player);
         }
-        if (tab == 0) ctx.fill(width / 2 - 150, height - 40, width / 2 - 40, height - 28, 0xFF000000 | color());
+        if (tab == 0) {
+            ItemStyle st = style();
+            int[] colors = {st.color1, st.color2, st.color3};
+            for (int i = 0; i < 3; i++) ctx.fill(width / 2 + 134, 45 + i * 19, width / 2 + 154, 61 + i * 19, 0xFF000000 | colors[i]);
+        }
         ctx.drawCenteredTextWithShadow(textRenderer, message, width / 2, height - 17, 0xFFFFFFFF);
         super.render(ctx, mouseX, mouseY, delta);
     }

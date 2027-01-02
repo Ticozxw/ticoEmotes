@@ -46,6 +46,8 @@ public class ThemeScreen extends Screen {
         }
         hex(width / 2 - 45, 91, cfg.accent, v -> cfg.accent = v);
         hex(width / 2 - 45, 111, cfg.background, v -> cfg.background = v);
+        button("Paleta", width / 2 - 130 + 210, 90, 50, () -> client.setScreen(new ColorPickerScreen(this, cfg.accent, v -> cfg.accent = v, null, null)));
+        button("Paleta", width / 2 - 130 + 210, 110, 50, () -> client.setScreen(new ColorPickerScreen(this, cfg.background, v -> cfg.background = v, null, null)));
         addDrawableChild(new SliderWidget(width / 2 - 130, 134, 260, 18, Text.empty(), (cfg.menuAlpha - .4f) / .6f) {
             {
                 updateMessage();
@@ -81,8 +83,8 @@ public class ThemeScreen extends Screen {
         CustomText.centered(ctx, "Aparência do menu", width / 2f, 23, FontStyle.MENU);
         ctx.drawTextWithShadow(textRenderer, "Destaque", width / 2 - 130, 95, 0xFFFFFFFF);
         ctx.drawTextWithShadow(textRenderer, "Fundo", width / 2 - 130, 115, 0xFFFFFFFF);
-        ctx.fill(width / 2 + 35, 91, width / 2 + 130, 107, Theme.accent());
-        ctx.fill(width / 2 + 35, 111, width / 2 + 130, 127, Theme.surface(0));
+        ctx.fill(width / 2 + 35, 91, width / 2 + 75, 107, Theme.accent());
+        ctx.fill(width / 2 + 35, 111, width / 2 + 75, 127, Theme.surface(0));
         super.render(ctx, mouseX, mouseY, delta);
     }
 

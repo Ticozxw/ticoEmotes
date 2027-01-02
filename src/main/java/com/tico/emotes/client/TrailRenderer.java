@@ -207,4 +207,41 @@ public final class TrailRenderer {
                         Math.max(0f, Math.min(1f, alpha)))
                 .next();
     }
+
+    /** Exemplo animado dentro do menu: o mesmo desenho, com um caminho em forma de oito. */
+    public static void preview(net.minecraft.client.gui.DrawContext ctx, int type, int cx, int cy, int size) {
+        if (type <= 0 || type >= Pvp.TRAILS.length) return;
+        TrailStyle style = TrailStyle.of(type);
+        float now = (System.currentTimeMillis() % 100_000) / 1000f;
+        List<Point> points = new ArrayList<>();
+        for (int i = 0; i < 28; i++) {
+            double t = now * 2.2 - i * .09;
+            points.add(new Point(new Vec3d(Math.sin(t) * 2, Math.sin(t * 2) * .6 - .8, Math.cos(t) * .6), i));
+        }
+        camera = new Vec3d(0, 0, 40);
+        ctx.draw();
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(cx, cy, 300);
+        float k = size / 5.5f;
+        ctx.getMatrices().scale(k, -k, 1);
+        ctx.getMatrices().translate(camera.x, camera.y, 0);
+        ctx.getMatrices().translate(0, 0, camera.z);
+        matrix = ctx.getMatrices().peek().getPositionMatrix();
+        RenderSystem.enableBlend();
+        if (type == 7) RenderSystem.defaultBlendFunc();
+        else RenderSystem.blendFunc(770, 1);
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        buffer = Tessellator.getInstance().getBuffer();
+        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        for (int i = 0; i < points.size() - 1; i++) {
+            segment(type, style, points, i, now * style.speed, i / 27f, (i + 1) / 27f);
+        }
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
+        ctx.getMatrices().pop();
+    }
 }

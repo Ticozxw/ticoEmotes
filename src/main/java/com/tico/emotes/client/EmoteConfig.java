@@ -13,6 +13,8 @@ public class EmoteConfig {
     public float volume = 1.0f;
     public boolean thirdPerson = true;
     public String sky = "NORMAL";
+    public String universalFont = "";
+    public java.util.Map<String, float[]> hudPos = new java.util.HashMap<>();
     public int accent = 0x7C3AED, background = 0x100B1E;
     public float menuAlpha = 0.95f;
     public boolean compact = false, animations = true;
@@ -61,6 +63,8 @@ public class EmoteConfig {
             if (instance.styles == null) instance.styles = new java.util.HashMap<>();
             if (instance.presets == null) instance.presets = new java.util.HashMap<>();
             if (instance.fonts == null) instance.fonts = new java.util.HashMap<>();
+            if (instance.hudPos == null) instance.hudPos = new java.util.HashMap<>();
+            if (instance.universalFont == null) instance.universalFont = "";
             instance.quality = Math.max(1, Math.min(3, instance.quality));
         } catch (IOException | RuntimeException e) {
             instance = new EmoteConfig();
