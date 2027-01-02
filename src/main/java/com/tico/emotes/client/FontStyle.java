@@ -13,6 +13,15 @@ public class FontStyle {
     public int align = 0;
 
     public static FontStyle of(int element) {
-        return EmoteConfig.get().fonts.computeIfAbsent(ELEMENTS[element], k -> new FontStyle());
+        return EmoteConfig.get().fonts.computeIfAbsent(ELEMENTS[element], k -> {
+            FontStyle s = new FontStyle();
+            if (element == MENU) {
+                s.font = "Montserrat.ttf";
+                s.color1 = 0xF2ECFF;
+                s.shadow = false;
+                s.size = .9f;
+            }
+            return s;
+        });
     }
 }

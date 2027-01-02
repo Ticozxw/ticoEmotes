@@ -22,8 +22,9 @@ public class FontScreen extends Screen {
     private static int element, tab, fontPage;
     private String message = "Arraste um .ttf ou .otf para a janela";
 
-    public FontScreen() {
+    public FontScreen(int start) {
         super(Text.literal("Fontes"));
+        element = start;
     }
 
     private void button(String text, int x, int y, int w, Runnable action) {
@@ -185,8 +186,8 @@ public class FontScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(width / 2 - 158, 2, width / 2 + 158, height - 2, 0xD0140A22);
-        ctx.drawBorder(width / 2 - 158, 2, 316, height - 4, 0xFF9D4DFF);
+        ctx.fill(width / 2 - 158, 2, width / 2 + 158, height - 2, Theme.panel());
+        ctx.drawBorder(width / 2 - 158, 2, 316, height - 4, Theme.accent());
         super.render(ctx, mouseX, mouseY, delta);
         CustomText.centered(ctx, "Fontes", width / 2f, 7, FontStyle.MENU);
         if (tab == 2) {
@@ -203,7 +204,7 @@ public class FontScreen extends Screen {
     @Override
     public void close() {
         EmoteConfig.get().save();
-        client.setScreen(new PvpScreen());
+        client.setScreen(new MenuScreen());
     }
 
     @Override

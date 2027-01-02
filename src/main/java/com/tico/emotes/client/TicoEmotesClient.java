@@ -34,12 +34,13 @@ public class TicoEmotesClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.wasPressed()) {
                 if (client.player != null && client.currentScreen == null) {
-                    client.setScreen(new EmoteScreen());
+                    client.setScreen(new MenuScreen());
                 }
             }
             ClientEmotes.tick(client);
             Pvp.tick(client);
             Looks.tick(client);
+            Optimizer.tick(client);
         });
 
         ClientPlayNetworking.registerGlobalReceiver(EmoteServer.STATE, (client, handler, buf, sender) -> {

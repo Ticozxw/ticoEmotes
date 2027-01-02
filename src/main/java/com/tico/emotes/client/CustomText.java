@@ -229,6 +229,12 @@ public final class CustomText {
         layer(ctx, text, x, y, s, -1, alpha, false);
     }
 
+    public static void left(DrawContext ctx, String text, float x, float y, int element) {
+        FontStyle s = FontStyle.of(element);
+        float shift = s.align == 0 ? 0 : s.align == 1 ? width(text, s) / 2 : width(text, s);
+        draw(ctx, text, x + shift, y, s);
+    }
+
     public static void centered(DrawContext ctx, String text, float x, float y, int element) {
         FontStyle s = FontStyle.of(element);
         float w = width(text, s);

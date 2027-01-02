@@ -170,8 +170,8 @@ public class StyleScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(width / 2 - 158, 2, width / 2 + 158, height - 2, 0xC0140A22);
-        ctx.drawBorder(width / 2 - 158, 2, 316, height - 4, 0xFF9D4DFF);
+        ctx.fill(width / 2 - 158, 2, width / 2 + 158, height - 2, Theme.panel());
+        ctx.drawBorder(width / 2 - 158, 2, 316, height - 4, Theme.accent());
         CustomText.centered(ctx, name, width / 2f, 8, FontStyle.MENU);
         if (client.player != null) {
             int x = width / 2 - 94, y = height / 2 + 55;
@@ -185,7 +185,7 @@ public class StyleScreen extends Screen {
     @Override
     public void close() {
         EmoteConfig.get().save();
-        client.setScreen(category >= 8 ? new PvpScreen() : new CosmeticsScreen());
+        client.setScreen(new MenuScreen());
     }
 
     @Override

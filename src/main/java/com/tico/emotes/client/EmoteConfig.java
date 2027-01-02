@@ -13,6 +13,11 @@ public class EmoteConfig {
     public float volume = 1.0f;
     public boolean thirdPerson = true;
     public String sky = "NORMAL";
+    public int accent = 0x7C3AED, background = 0x100B1E;
+    public float menuAlpha = 0.95f;
+    public boolean compact = false, animations = true;
+    public boolean optBackground, optWeather;
+    public int optMobs, optItems, optDecor, optBlocks, optParticles;
     public java.util.Map<String, FontStyle> fonts = new java.util.HashMap<>();
     public java.util.Map<String, ItemStyle> styles = new java.util.HashMap<>();
     public java.util.Map<String, String> presets = new java.util.HashMap<>();

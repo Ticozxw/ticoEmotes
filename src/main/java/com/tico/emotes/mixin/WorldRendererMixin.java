@@ -5,6 +5,8 @@ import com.tico.emotes.client.SkyRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.CameraSubmersionType;
+import net.minecraft.client.render.LightmapTextureManager;
+import com.tico.emotes.client.EmoteConfig;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.world.World;
@@ -35,5 +37,11 @@ public class WorldRendererMixin {
     private void ticoemotes$clouds(MatrixStack matrices, Matrix4f projection, float tickDelta,
                                    double x, double y, double z, CallbackInfo ci) {
         if (ticoemotes$custom()) ci.cancel();
+    }
+
+    @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
+    private void ticoemotes$weather(LightmapTextureManager manager, float tickDelta,
+                                    double x, double y, double z, CallbackInfo ci) {
+        if (EmoteConfig.get().optWeather) ci.cancel();
     }
 }
